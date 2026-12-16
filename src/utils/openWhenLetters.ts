@@ -49,7 +49,21 @@ export const INITIAL_OPEN_WHEN_LETTERS: OpenWhenLetter[] = [
       'Hey favorite human. If we are apart right now, look out the window for five seconds. Same sky, same stars, same frequency. Remember our quiet rainy evening under the neon awning and how everything always feels right the moment we’re back on the couch together. Send me a quick text with your favorite emoji right now.',
     prescription: 'Prescription: Play "Bed Peace & Sweet Herbs", wrap yourself in the vintage wool throw, and check your phone in 5 minutes.',
     songTrackId: 'bed_peace_vibe',
-    photoUrl: '/images/editorial_sunday_embrace_1795062125103.jpg',
+    photoUrl: '/ourphoto/photo-05-flowers-smile.jpeg',
+  },
+  {
+    id: 'ow_birthday',
+    trigger: 'Open on Mrs. Slappy’s Birthday 🎂',
+    mood: 'celebrating',
+    sealColor: '#8E3542',
+    sealLabel: 'BREAK SEAL · QUEEN BIRTHDAY ARCHIVE',
+    isOpened: false,
+    author: 'Mr. Slappy',
+    content:
+      'Happy Birthday to my favorite human in the entire universe! 💅👑 Seeing your radiant smile today holding your surprise flower bouquet and chocolates was the best moment of the year. 100% love, forever my Slappy, always and forever.',
+    prescription: 'Prescription: Unlimited birthday pampering, royal dessert priority, and Mrs. Slappy arguments win rate set to 100%.',
+    songTrackId: 'bed_peace_vibe',
+    photoUrl: '/ourphoto/photo-04-flowers-give.jpeg',
   },
   {
     id: 'ow_2',
@@ -76,7 +90,7 @@ export const INITIAL_OPEN_WHEN_LETTERS: OpenWhenLetter[] = [
       'Remember that time in the desert when you thought a tumbleweed was a small bear and whispered "act natural" before power-walking into a cactus? Or when I tried to act cool ordering in fluent Spanish and ended up accidentally ordering twelve orders of extra onions? We are a glorious comedy show.',
     prescription: 'Prescription: Watch 3 absurd videos together, take a blurry selfie, and don’t delete it.',
     songTrackId: 'chaos_groove',
-    photoUrl: '/images/slappy_vibes_poster_1793954947574.jpg',
+    photoUrl: '/ourphoto/photo-11-couple-neon-red.jpeg',
   },
   {
     id: 'ow_4',
@@ -103,7 +117,7 @@ export const INITIAL_OPEN_WHEN_LETTERS: OpenWhenLetter[] = [
       'The whole city is quiet now. If your brain is spinning through to-do lists or racing thoughts, hand them over to me. You don’t have to solve anything tonight. The only job right now is breathing, feeling the cool pillow, and knowing tomorrow is completely fresh.',
     prescription: 'Prescription: Slow breathing (4 in, 7 hold, 8 out), dim the phone to 0%, and listen to the ambient synth hum.',
     songTrackId: 'sunset_balcony',
-    photoUrl: '/images/joshua_tree_stars.jpg',
+    photoUrl: '/ourphoto/photo-03.jpeg',
   },
   {
     id: 'ow_6',

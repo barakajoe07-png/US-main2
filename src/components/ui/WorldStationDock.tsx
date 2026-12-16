@@ -996,7 +996,6 @@ export const WorldStationDock: React.FC<WorldStationDockProps> = ({
                   onClick={() => onOpenPolaroidWall?.()}
                   className="group relative bg-[#faf7f2] text-slate-900 p-2 pb-2.5 rounded-sm shadow-md border border-stone-300 hover:scale-105 transition-all cursor-pointer select-none"
                   style={{ transform: `rotate(${pol.rot})` }}
-                  title="Click to open in Polaroid Memory Wall"
                 >
                   {/* Tape */}
                   <div
@@ -1012,7 +1011,6 @@ export const WorldStationDock: React.FC<WorldStationDockProps> = ({
                   </div>
                   <div className="flex items-center justify-between text-[9px] text-stone-500 font-serif italic mt-0.5">
                     <span>{pol.date}</span>
-                    <span className="text-rose-500 font-bold text-[8px]">Tap to view</span>
                   </div>
                 </div>
               ))}

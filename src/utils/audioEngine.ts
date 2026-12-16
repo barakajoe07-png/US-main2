@@ -56,6 +56,8 @@ class AudioEngine {
   private isPlaying: boolean = false;
   private isMuted: boolean = false;
   private volume: number = 0.55;
+  private pitchFactor: number = 1.0;
+  private lastScratchSoundTime: number = 0;
   private currentTrackId: string = 'lofi_pulse';
   private loopInterval: number | null = null;
   private freqData: Uint8Array<ArrayBuffer> | null = null;
@@ -221,6 +223,55 @@ class AudioEngine {
     return this.volume;
   }
 
+  public setPitchFactor(val: number) {
+    this.pitchFactor = Math.max(0.7, Math.min(1.35, val));
+  }
+
+  public getPitchFactor(): number {
+    return this.pitchFactor;
+  }
+
+  /**
+   * Real-time turntable drag pitch-bend & vinyl scratch sound physics.
+   */
+  public scratchTurntable(angularDelta: number) {
+    this.initContext();
+    if (!this.ctx || !this.masterGain) return;
+
+    const now = this.ctx.currentTime;
+    // Clamp pitch multiplier between 0.65x and 1.45x based on scrub velocity
+    const velocity = Math.max(-25, Math.min(25, angularDelta));
+    this.pitchFactor = Math.max(0.65, Math.min(1.45, 1 + velocity * 0.018));
+
+    // Emit crisp analog vinyl needle scratch sweep throttled to ~55ms
+    if (Math.abs(velocity) > 2.2 && now - this.lastScratchSoundTime > 0.055) {
+      this.lastScratchSoundTime = now;
+      const osc = this.ctx.createOscillator();
+      const filter = this.ctx.createBiquadFilter();
+      const gain = this.ctx.createGain();
+      osc.type = 'sawtooth';
+      const baseFreq = velocity > 0 ? 420 : 210;
+      osc.frequency.setValueAtTime(baseFreq, now);
+      osc.frequency.exponentialRampToValueAtTime(
+        Math.max(90, baseFreq + velocity * 28),
+        now + 0.06
+      );
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(1100, now);
+      gain.gain.setValueAtTime(0.14 * (this.isMuted ? 0 : this.volume), now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.masterGain);
+      osc.start(now);
+      osc.stop(now + 0.07);
+    }
+  }
+
+  public releaseTurntableScratch() {
+    this.pitchFactor = 1.0;
+  }
+
   /**
    * Returns normalized audio spectrum values [0, 1] for 3D reactive rendering.
    */
@@ -310,7 +361,7 @@ class AudioEngine {
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
     osc.type = type;
-    osc.frequency.setValueAtTime(freq, time);
+    osc.frequency.setValueAtTime(freq * this.pitchFactor, time);
 
     gain.gain.setValueAtTime(gainVol, time);
     gain.gain.exponentialRampToValueAtTime(0.001, time + decay);
@@ -327,7 +378,7 @@ class AudioEngine {
       const osc = this.ctx.createOscillator();
       const gain = this.ctx.createGain();
       osc.type = 'sine';
-      osc.frequency.setValueAtTime(f, time);
+      osc.frequency.setValueAtTime(f * this.pitchFactor, time);
 
       gain.gain.setValueAtTime(0.001, time);
       gain.gain.linearRampToValueAtTime(gainVol / freqs.length, time + 0.3);

@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800">
+  <rect width="800" height="800" fill="#F3EFE6" />
+  <rect x="28" y="28" width="744" height="744" fill="none" stroke="#141413" stroke-width="3" />
+  <!-- Bold Swiss Grid Blocks -->
+  <rect x="28" y="28" width="380" height="360" fill="#141413" />
+  <rect x="408" y="28" width="364" height="190" fill="#D9F044" />
+  <rect x="408" y="218" width="364" height="170" fill="#B52D28" />
+  <!-- 45 RPM Turntable Center Adapter Motif -->
+  <circle cx="218" cy="208" r="126" fill="#F3EFE6" />
+  <circle cx="218" cy="208" r="42" fill="#141413" />
+  <path d="M218,82 L242,150 L218,166 L194,150 Z" fill="#141413" />
+  <path d="M327,271 L258,256 L254,228 L280,210 Z" fill="#141413" />
+  <path d="M109,271 L156,210 L182,228 L178,256 Z" fill="#141413" />
+  <!-- Graphic Equalizer Waveform -->
+  <g fill="#141413">
+    <rect x="64" y="455" width="22" height="145" />
+    <rect x="104" y="495" width="22" height="105" />
+    <rect x="144" y="430" width="22" height="170" fill="#B52D28" />
+    <rect x="184" y="510" width="22" height="90" />
+    <rect x="224" y="410" width="22" height="190" />
+    <rect x="264" y="470" width="22" height="130" fill="#D9F044" stroke="#141413" stroke-width="2" />
+    <rect x="304" y="440" width="22" height="160" />
+    <rect x="344" y="505" width="22" height="95" />
+    <rect x="384" y="418" width="22" height="182" fill="#B52D28" />
+    <rect x="424" y="465" width="22" height="135" />
+    <rect x="464" y="490" width="22" height="110" />
+    <rect x="504" y="425" width="22" height="175" />
+    <rect x="544" y="475" width="22" height="125" fill="#D9F044" stroke="#141413" stroke-width="2" />
+    <rect x="584" y="445" width="22" height="155" />
+    <rect x="624" y="515" width="22" height="85" />
+    <rect x="664" y="455" width="22" height="145" fill="#B52D28" />
+    <rect x="704" y="490" width="22" height="110" />
+  </g>
+  <!-- Editorial Typography -->
+  <text x="436" y="106" font-family="Georgia, serif" font-weight="900" font-size="42" fill="#141413" letter-spacing="-1">QUANTUM</text>
+  <text x="436" y="156" font-family="Georgia, serif" font-weight="900" font-style="italic" font-size="42" fill="#141413" letter-spacing="-1">CHAOS FUNK</text>
+  <text x="436" y="295" font-family="monospace" font-weight="700" font-size="22" fill="#F3EFE6" letter-spacing="4">SLP-004 // 45 RPM</text>
+  <text x="436" y="330" font-family="monospace" font-weight="700" font-size="16" fill="#D9F044" letter-spacing="3">110 BPM · AUX SOVEREIGNTY</text>
+  <line x1="28" y1="640" x2="772" y2="640" stroke="#141413" stroke-width="2" />
+  <text x="64" y="704" font-family="monospace" font-weight="700" font-size="20" fill="#141413" letter-spacing="5">SLAPPY RECORDS — COLLECTOR PRESSING</text>
+</svg>

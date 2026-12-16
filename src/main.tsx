@@ -3,6 +3,7 @@ import App from './App.tsx';
 import './index.css';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { FirebaseProvider } from './components/FirebaseProvider';
+import { UserIdentityProvider } from './context/UserIdentityContext';
 
 // Tier 1 Defense: Detect Google Maps demo key auth / quota errors and notify the app shell
 if (typeof window !== 'undefined') {
@@ -28,7 +29,9 @@ if (typeof window !== 'undefined') {
 createRoot(document.getElementById('root')!).render(
   <ErrorBoundary>
     <FirebaseProvider>
-      <App />
+      <UserIdentityProvider>
+        <App />
+      </UserIdentityProvider>
     </FirebaseProvider>
   </ErrorBoundary>
 );

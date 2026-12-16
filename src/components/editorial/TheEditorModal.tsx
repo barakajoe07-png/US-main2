@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { Sparkles, Search, X, Check, ArrowRight, Disc3, BookOpen } from 'lucide-react';
+import { Sparkles, Search, X, Crown } from 'lucide-react';
 import { PolaroidMemory } from '../../utils/polaroidMemories';
 import { resolveEditorialMemoryPhoto } from '../../utils/editorialMedia';
+import { useUserIdentity } from '../../context/UserIdentityContext';
 
 export interface TheEditorModalProps {
   isOpen: boolean;
@@ -16,6 +17,7 @@ export const TheEditorModal: React.FC<TheEditorModalProps> = ({
   memories,
   onSelectMemory,
 }) => {
+  const { identity, partner, profile } = useUserIdentity();
   const [query, setQuery] = useState('');
   const [isSearching, setIsSearching] = useState(false);
   const [editorNote, setEditorNote] = useState<string | null>(null);
@@ -23,62 +25,78 @@ export const TheEditorModal: React.FC<TheEditorModalProps> = ({
 
   if (!isOpen) return null;
 
-  const handleEditorSearch = (e?: React.FormEvent) => {
-    e?.preventDefault();
-    if (!query.trim()) return;
-
+  const runAiEditorQuery = async (textQuery: string) => {
+    if (!textQuery.trim()) return;
     setIsSearching(true);
     setEditorNote(null);
 
-    setTimeout(() => {
-      const q = query.toLowerCase();
-      // Search across memories
-      let matches = memories.filter((m) => {
-        const text = `${m.title} ${m.story} ${m.category} ${m.associatedTrack || ''}`.toLowerCase();
-        return q.split(' ').some((word) => word.length > 2 && text.includes(word));
+    try {
+      const res = await fetch('/api/ai/editor-ask', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          query: textQuery,
+          userRole: identity,
+          memories: memories.map((m) => ({
+            id: m.id,
+            title: m.title,
+            category: m.category,
+            date: m.date,
+            story: m.story,
+            associatedTrack: m.associatedTrack,
+          })),
+        }),
       });
-
-      if (matches.length === 0) {
-        matches = memories.slice(0, 3);
+      const data = await res.json();
+      if (data?.editorNote) {
+        const idSet = new Set(Array.isArray(data.matchedIds) ? data.matchedIds : []);
+        const matched = memories.filter((m) => idSet.has(m.id));
+        setMatchedMemories(matched.length > 0 ? matched : memories.slice(0, 3));
+        setEditorNote(`“${data.editorNote}”`);
+        setIsSearching(false);
+        return;
       }
+    } catch {
+      // Fallback below
+    }
 
-      setMatchedMemories(matches);
+    const q = textQuery.toLowerCase();
+    let matches = memories.filter((m) => {
+      const text = `${m.title} ${m.story} ${m.category} ${m.associatedTrack || ''}`.toLowerCase();
+      return q.split(' ').some((word) => word.length > 2 && text.includes(word));
+    });
+    if (matches.length === 0) matches = memories.slice(0, 3);
+    setMatchedMemories(matches);
+    setEditorNote(
+      `“Pulled ${matches.length} moments for ${identity} around ‘${textQuery}’.”`
+    );
+    setIsSearching(false);
+  };
 
-      if (q.includes('laugh') || q.includes('funny') || q.includes('joke')) {
-        setEditorNote(
-          '“Here are the records where laughter levels exceeded safe municipal noise codes. Proceed with fond chuckles.”'
-        );
-      } else if (q.includes('rain') || q.includes('burger') || q.includes('late')) {
-        setEditorNote(
-          '“Located archives of our midnight adventures. 100% genuine memories, zero fabricated lore.”'
-        );
-      } else if (q.includes('quiet') || q.includes('bed peace') || q.includes('morning')) {
-        setEditorNote(
-          '“Found our sacred Sunday sanctuary logs. Low BPM, warm linen, tea on the bedside table.”'
-        );
-      } else {
-        setEditorNote(
-          `“Editor report for ‘${query}’: Found ${matches.length} matching moments in the Slappy Index archive.”`
-        );
-      }
-
-      setIsSearching(false);
-    }, 450);
+  const handleEditorSearch = (e?: React.FormEvent) => {
+    e?.preventDefault();
+    void runAiEditorQuery(query);
   };
 
   const handleQuickPrompt = (promptText: string) => {
     setQuery(promptText);
-    setTimeout(() => {
-      const q = promptText.toLowerCase();
-      let matches = memories.filter((m) => {
-        const text = `${m.title} ${m.story} ${m.category}`.toLowerCase();
-        return q.split(' ').some((word) => word.length > 2 && text.includes(word));
-      });
-      if (matches.length === 0) matches = memories.slice(0, 3);
-      setMatchedMemories(matches);
-      setEditorNote(`“Editor curated view for: ‘${promptText}’.”`);
-    }, 200);
+    void runAiEditorQuery(promptText);
   };
+
+  const quickPrompts =
+    identity === 'Mrs. Slappy'
+      ? [
+          'Flower bouquet surprise',
+          'Arguments won with zero evidence',
+          'Quiet Sunday bed peace',
+          'Nights laughing too much',
+        ]
+      : [
+          'Delivering surprise flowers',
+          'Times I lost the aux cord',
+          'Midnight rain & burgers',
+          'Quiet Sunday bed peace',
+        ];
 
   return (
     <div
@@ -89,17 +107,21 @@ export const TheEditorModal: React.FC<TheEditorModalProps> = ({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="max-w-2xl w-full max-h-[90vh] overflow-y-auto rounded-2xl bg-[#FAF7F2] border-2 border-[#1F1B18] shadow-2xl p-6 sm:p-8 space-y-6 text-[#1F1B18]"
+        className="dialog-enter max-w-2xl w-full max-h-[90vh] overflow-y-auto bg-[#FAF7F2] border-2 border-[#141413] shadow-2xl p-6 sm:p-8 space-y-6 text-[#141413]"
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#EAE1D8] pb-4">
+        <div className="flex items-center justify-between border-b border-[#141413]/25 pb-4">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-full bg-[#1F1B18] text-[#D9F944] flex items-center justify-center">
+            <div className="w-8 h-8 rounded-full bg-[#141413] text-[#D9F044] flex items-center justify-center">
               <Sparkles size={14} />
             </div>
             <div>
-              <div className="text-[10px] font-mono uppercase tracking-widest text-[#7D3C46] font-semibold">
-                ARCHIVE INTELLIGENCE
+              <div className="text-[10px] font-mono uppercase tracking-widest text-[#A84735] font-bold flex items-center gap-2">
+                <span>ARCHIVE INTELLIGENCE</span>
+                <span className={`inline-flex items-center gap-1 px-2 py-0.5 text-[9px] font-mono font-bold ${profile.badgeBg}`}>
+                  {identity === 'Mr. Slappy' ? <Crown size={10} /> : <Sparkles size={10} />}
+                  <span>{identity}</span>
+                </span>
               </div>
               <h3 className="font-display text-2xl font-bold">The Editor</h3>
             </div>
@@ -107,51 +129,41 @@ export const TheEditorModal: React.FC<TheEditorModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-1 rounded text-[#8A8078] hover:text-[#1F1B18] cursor-pointer"
+            className="p-2 border border-[#141413]/20 text-[#827C70] hover:text-[#141413] cursor-pointer"
           >
             <X size={18} />
           </button>
         </div>
 
-        <p className="text-xs text-[#5C534D] leading-relaxed">
-          Ask The Editor to locate authentic memories using natural language. The Editor only references
-          genuine records saved in the index and never invents fake shared memories.
-        </p>
-
         {/* Search Input */}
         <form onSubmit={handleEditorSearch} className="space-y-3">
           <div className="relative">
-            <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8A8078]" />
+            <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#827C70]" />
             <input
               type="text"
-              placeholder="e.g. Show me nights when we were laughing too much"
+              placeholder={`e.g. ${identity === 'Mrs. Slappy' ? 'Show the birthday flower bouquet surprise' : 'Show times I surprised Mrs. Slappy'}`}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              className="w-full pl-10 pr-24 py-3 rounded-xl border border-[#D5C9BE] bg-white text-sm font-sans focus:outline-none focus:border-[#7D3C46] shadow-sm"
+              className="w-full pl-10 pr-24 py-3 border border-[#141413]/35 bg-white text-sm font-sans focus:outline-none focus:border-[#A84735]"
             />
             <button
               type="submit"
               disabled={isSearching}
-              className="absolute right-2 top-1/2 -translate-y-1/2 px-4 py-1.5 rounded-lg bg-[#1F1B18] text-white text-xs font-mono font-bold hover:bg-[#7D3C46] transition-colors cursor-pointer"
+              className="absolute right-2 top-1/2 -translate-y-1/2 px-4 py-1.5 bg-[#141413] text-[#D9F044] text-xs font-mono font-bold hover:bg-[#8E3542] hover:text-white pressable cursor-pointer"
             >
               {isSearching ? 'Curating...' : 'Search'}
             </button>
           </div>
 
           {/* Quick Prompts */}
-          <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-mono text-[#8A8078]">
+          <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-mono text-[#827C70]">
             <span>Try:</span>
-            {[
-              'Nights laughing too much',
-              'Midnight rain & burgers',
-              'Quiet Sunday bed peace',
-              'Joshua Tree stars',
-            ].map((qp) => (
+            {quickPrompts.map((qp) => (
               <button
                 key={qp}
                 type="button"
                 onClick={() => handleQuickPrompt(qp)}
-                className="px-2 py-0.5 rounded bg-[#EAE1D8] hover:bg-[#D5C9BE] text-[#1F1B18] transition-colors cursor-pointer"
+                className="px-2.5 py-1 bg-[#EFE9DA] border border-[#141413]/20 hover:border-[#141413] text-[#141413] pressable cursor-pointer"
               >
                 {qp}
               </button>
@@ -161,7 +173,7 @@ export const TheEditorModal: React.FC<TheEditorModalProps> = ({
 
         {/* Editor's Commentary Box */}
         {editorNote && (
-          <div className="p-4 rounded-xl bg-[#E8E3F5]/70 border border-[#D3CBE5] text-xs font-serif italic text-[#1F1B18]">
+          <div className="p-4 bg-[#EFE9DA] border border-[#141413] text-xs sm:text-sm font-serif italic text-[#141413]">
             {editorNote}
           </div>
         )}
@@ -169,7 +181,7 @@ export const TheEditorModal: React.FC<TheEditorModalProps> = ({
         {/* Matched Memories List */}
         {matchedMemories.length > 0 && (
           <div className="space-y-3 pt-2">
-            <div className="text-[10px] font-mono uppercase tracking-widest text-[#8A8078]">
+            <div className="text-[10px] font-mono uppercase tracking-widest text-[#827C70]">
               MATCHING ARCHIVE MOMENTS ({matchedMemories.length})
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -182,19 +194,19 @@ export const TheEditorModal: React.FC<TheEditorModalProps> = ({
                       onSelectMemory(mem);
                       onClose();
                     }}
-                    className="p-3 rounded-xl bg-white border border-[#E3D9D0] hover:border-[#1F1B18] transition-all cursor-pointer group flex items-center gap-3 shadow-sm"
+                    className="p-3 bg-white border border-[#141413]/30 hover:border-[#141413] pressable cursor-pointer group flex items-center gap-3"
                   >
-                    <div className="w-16 h-16 rounded-lg overflow-hidden bg-neutral-900 shrink-0">
+                    <div className="w-16 h-16 overflow-hidden bg-neutral-900 border border-[#141413]/20 shrink-0">
                       <img src={img} alt={mem.title} className="w-full h-full object-cover" />
                     </div>
                     <div className="min-w-0">
-                      <div className="text-[9px] font-mono text-[#7D3C46] uppercase font-semibold">
+                      <div className="text-[9px] font-mono text-[#A84735] uppercase font-bold">
                         {mem.date}
                       </div>
-                      <div className="font-display text-sm font-bold truncate text-[#1F1B18] group-hover:text-[#7D3C46]">
+                      <div className="font-display text-sm font-bold truncate text-[#141413] group-hover:text-[#A84735]">
                         {mem.title}
                       </div>
-                      <p className="text-[11px] text-[#5C534D] line-clamp-1">
+                      <p className="text-[11px] text-[#33312B] line-clamp-1 font-serif italic">
                         {mem.story}
                       </p>
                     </div>

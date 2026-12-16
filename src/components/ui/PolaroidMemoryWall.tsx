@@ -565,7 +565,6 @@ export const PolaroidMemoryWall: React.FC<PolaroidMemoryWallProps> = ({
                     transformStyle: 'preserve-3d',
                     transform: `${isFlipped ? 'rotateY(180deg)' : `rotate(${currentMemory.rotationDeg}deg)`}`,
                   }}
-                  title="Click to flip polaroid"
                 >
                   {/* ================= FRONT OF POLAROID ================= */}
                   <div
@@ -593,7 +592,7 @@ export const PolaroidMemoryWall: React.FC<PolaroidMemoryWallProps> = ({
                       {/* Hover Flip Cue */}
                       <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white text-xs font-bold gap-1.5">
                         <RotateCw size={14} className="animate-spin" />
-                        <span>Click to Flip Card</span>
+
                       </div>
                     </div>
 
@@ -759,7 +758,6 @@ export const PolaroidMemoryWall: React.FC<PolaroidMemoryWallProps> = ({
                   onClick={handleCycleFilter}
                   data-testid="polaroid-cycle-filter-btn"
                   aria-label={`Cycle film filter (current: ${activeFilter.label})`}
-                  title="Click to cycle CSS film filter presets"
                   className={`h-10 px-3 rounded-2xl border flex items-center gap-2 text-xs font-mono font-bold cursor-pointer active:scale-95 transition-all ${
                     activeFilter.id !== 'original'
                       ? 'bg-cyan-950/75 border-cyan-400/70 text-cyan-200 shadow-[0_0_12px_rgba(34,211,238,0.22)]'

@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { PetMood, applyPetInteraction } from '../../utils/petLogic';
 import { audioEngine } from '../../utils/audioEngine';
+import { useUserIdentity } from '../../context/UserIdentityContext';
 
 export interface PixelSectionProps {
   petMood: PetMood;
@@ -68,6 +69,7 @@ export const PixelSection: React.FC<PixelSectionProps> = ({
   onSelectTrack,
   onOpenGames,
 }) => {
+  const { identity, partner, profile } = useUserIdentity();
   // Text Chat State
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
@@ -114,6 +116,8 @@ export const PixelSection: React.FC<PixelSectionProps> = ({
           mood: petMood,
           currentMode: 'chill',
           history,
+          userRole: identity,
+          partnerRole: partner,
         }),
       });
 

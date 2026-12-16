@@ -29,10 +29,12 @@ import {
   cycleMemoryFilter,
   deleteMemoryById,
 } from '../../utils/polaroidMemories';
-import { EDITORIAL_PHOTOS, resolveEditorialMemoryPhoto } from '../../utils/editorialMedia';
+import { EDITORIAL_PHOTOS, OUR_PHOTOS, resolveEditorialMemoryPhoto } from '../../utils/editorialMedia';
 import { audioEngine, PLAYLIST } from '../../utils/audioEngine';
+import { useUserIdentity } from '../../context/UserIdentityContext';
+import { ScotchTape, GreasePencilCircle } from './PrintPrimitives';
 
-export type ArchiveViewMode = 'wheel' | 'masonry' | 'filmstrip' | 'timeline' | 'contact';
+export type ArchiveViewMode = 'wheel' | 'masonry' | 'filmstrip' | 'timeline' | 'contact' | 'collage';
 
 export interface MemoryArchiveSectionProps {
   memories: PolaroidMemory[];
@@ -61,18 +63,69 @@ export const MemoryArchiveSection: React.FC<MemoryArchiveSectionProps> = ({
   // Active Lightbox Modal state
   const [activeMemory, setActiveMemory] = useState<PolaroidMemory | null>(null);
   const [isGrainActive, setIsGrainActive] = useState(true);
+  const [vibeRead, setVibeRead] = useState<{ caption: string; musicMood: string; vibeTag: string } | null>(null);
+  const [isReadingVibe, setIsReadingVibe] = useState(false);
+
+  useEffect(() => {
+    setVibeRead(null);
+  }, [activeMemory?.id]);
+
+  // Optical Loupe & Messy Collage Table State
+  const [archiveLoupe, setArchiveLoupe] = useState<{
+    active: boolean;
+    x: number;
+    y: number;
+    relX: number;
+    relY: number;
+    src: string;
+    label: string;
+  }>({ active: false, x: 0, y: 0, relX: 50, relY: 50, src: '', label: '' });
+
+  const [collageLayout, setCollageLayout] = useState<
+    Record<string, { x: number; y: number; rot: number; z: number }>
+  >({});
+  const [draggingCollage, setDraggingCollage] = useState<{
+    id: string;
+    startX: number;
+    startY: number;
+    origX: number;
+    origY: number;
+  } | null>(null);
+  const topZRef = useRef(20);
+
+  const handleRunVibeRead = async (mem: PolaroidMemory) => {
+    setIsReadingVibe(true);
+    setVibeRead(null);
+    try {
+      const res = await fetch('/api/ai/vibe-read', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          description: `${mem.title}. ${mem.story} (Category: ${mem.category}, Author: ${mem.author})`,
+        }),
+      });
+      const data = await res.json();
+      if (data?.caption) setVibeRead(data);
+    } catch {
+      // ignore offline
+    }
+    setIsReadingVibe(false);
+  };
   // Bouncy zoom animation state for wheel tap
   const [zoomingCardId, setZoomingCardId] = useState<string | null>(null);
   const [newCommentText, setNewCommentText] = useState('');
+
+  const { identity, profile } = useUserIdentity();
 
   // Add Memory Modal state
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [newTitle, setNewTitle] = useState('');
   const [newStory, setNewStory] = useState('');
-  const [newAuthor, setNewAuthor] = useState<'Mr. Slappy' | 'Mrs. Slappy' | 'Both'>('Both');
+  const [newAuthor, setNewAuthor] = useState<'Mr. Slappy' | 'Mrs. Slappy' | 'Both'>(identity);
   const [newCategory, setNewCategory] = useState<PolaroidMemory['category']>('milestone');
   const [newTrack, setNewTrack] = useState('bed_peace_vibe');
   const [newImageUrl, setNewImageUrl] = useState('');
+  const [isGeneratingStory, setIsGeneratingStory] = useState(false);
 
   // Window resize detection for responsive 3D geometry
   const [isMobile, setIsMobile] = useState<boolean>(() => {
@@ -103,16 +156,21 @@ export const MemoryArchiveSection: React.FC<MemoryArchiveSectionProps> = ({
   }, [memories, selectedCategory, selectedAuthor, searchQuery]);
 
   // =========================================================================
-  // RESPONSIVE TOUCH & ROTATIONAL PHOTO WHEEL ENGINE
+  // RESPONSIVE TOUCH & ROTATIONAL 3D PHOTO WHEEL ENGINE
   // =========================================================================
   const [wheelRotation, setWheelRotation] = useState(0);
   const [activeWheelIndex, setActiveWheelIndex] = useState(0);
+  const [isAutoRotating, setIsAutoRotating] = useState(true);
+  const [isHovered, setIsHovered] = useState(false);
+  const [isInteracting, setIsInteracting] = useState(false);
 
   const totalCount = filteredMemories.length;
   const anglePerItem = totalCount > 0 ? 360 / totalCount : 36;
   
-  // Dynamic 3D Radius: smaller on mobile so items fit on narrow screens without clipping!
-  const wheelRadius = isMobile ? 180 : 340;
+  // Dynamic 3D Radius: calculated to comfortably arc all photos around the viewer
+  const wheelRadius = isMobile 
+    ? Math.max(240, Math.round(totalCount * 14)) 
+    : Math.max(380, Math.round(totalCount * 22));
 
   // Sync active index with wheel rotation
   useEffect(() => {
@@ -122,6 +180,35 @@ export const MemoryArchiveSection: React.FC<MemoryArchiveSectionProps> = ({
     setActiveWheelIndex(nearestIndex);
   }, [wheelRotation, totalCount, anglePerItem]);
 
+  // Gentle auto-rotation when not interacting, hovered, or in modal
+  useEffect(() => {
+    if (
+      viewMode !== 'wheel' ||
+      !isAutoRotating ||
+      totalCount === 0 ||
+      isInteracting ||
+      isHovered ||
+      activeMemory !== null ||
+      zoomingCardId !== null
+    ) {
+      return;
+    }
+
+    let animationFrameId: number;
+    let lastTime = performance.now();
+
+    const animate = (time: number) => {
+      const delta = time - lastTime;
+      lastTime = time;
+      // Smooth continuous orbit (~4.5 deg per second)
+      setWheelRotation((prev) => prev - delta * 0.0075);
+      animationFrameId = requestAnimationFrame(animate);
+    };
+
+    animationFrameId = requestAnimationFrame(animate);
+    return () => cancelAnimationFrame(animationFrameId);
+  }, [viewMode, isAutoRotating, totalCount, isInteracting, isHovered, activeMemory, zoomingCardId]);
+
   // Mouse drag handling (desktop)
   const isPointerDownRef = useRef(false);
   const dragStartXRef = useRef(0);
@@ -130,6 +217,7 @@ export const MemoryArchiveSection: React.FC<MemoryArchiveSectionProps> = ({
   const handlePointerDown = (e: React.PointerEvent) => {
     if (e.pointerType === 'touch') return; // let touch events handle mobile cleanly
     isPointerDownRef.current = true;
+    setIsInteracting(true);
     dragStartXRef.current = e.clientX;
     currentRotationRef.current = wheelRotation;
     (e.target as HTMLElement).setPointerCapture(e.pointerId);
@@ -144,6 +232,7 @@ export const MemoryArchiveSection: React.FC<MemoryArchiveSectionProps> = ({
   const handlePointerUp = (e: React.PointerEvent) => {
     if (!isPointerDownRef.current || e.pointerType === 'touch') return;
     isPointerDownRef.current = false;
+    setIsInteracting(false);
     try {
       (e.target as HTMLElement).releasePointerCapture(e.pointerId);
     } catch {}
@@ -159,6 +248,7 @@ export const MemoryArchiveSection: React.FC<MemoryArchiveSectionProps> = ({
   const touchStartRotationRef = useRef(0);
 
   const handleTouchStart = (e: React.TouchEvent) => {
+    setIsInteracting(true);
     touchStartXRef.current = e.touches[0].clientX;
     touchStartYRef.current = e.touches[0].clientY;
     touchStartRotationRef.current = wheelRotation;
@@ -170,14 +260,15 @@ export const MemoryArchiveSection: React.FC<MemoryArchiveSectionProps> = ({
     
     // Only intercept if user is clearly swiping horizontally
     if (Math.abs(dx) > Math.abs(dy) + 5) {
-      // 0.42 sensitivity on mobile for snappy thumb swipe
-      setWheelRotation(touchStartRotationRef.current + dx * 0.42);
+      // 0.38 sensitivity on mobile for snappy thumb swipe
+      setWheelRotation(touchStartRotationRef.current + dx * 0.38);
     }
   };
 
   const handleTouchEnd = (e: React.TouchEvent) => {
+    setIsInteracting(false);
     const dx = e.changedTouches[0].clientX - touchStartXRef.current;
-    if (Math.abs(dx) > 35) {
+    if (Math.abs(dx) > 30) {
       // Snap to previous or next
       if (dx > 0) {
         rotateStep('prev');
@@ -199,6 +290,23 @@ export const MemoryArchiveSection: React.FC<MemoryArchiveSectionProps> = ({
   const rotateStep = (dir: 'prev' | 'next') => {
     const step = dir === 'prev' ? anglePerItem : -anglePerItem;
     setWheelRotation((prev) => prev + step);
+  };
+
+  // Tap handler to smoothly bring photo to center focus and open with bouncy zoom
+  const handleCardTap = (mem: PolaroidMemory, idx: number) => {
+    // 1. Smoothly rotate item to front center
+    const targetAngle = -idx * anglePerItem;
+    setWheelRotation(targetAngle);
+    setActiveWheelIndex(idx);
+
+    // 2. Trigger bouncy floating focus animation
+    setZoomingCardId(mem.id);
+
+    // 3. Open focused lightbox
+    setTimeout(() => {
+      setActiveMemory(mem);
+      setZoomingCardId(null);
+    }, 440);
   };
 
   // Keyboard navigation for lightbox
@@ -237,12 +345,14 @@ export const MemoryArchiveSection: React.FC<MemoryArchiveSectionProps> = ({
     });
   };
 
-  // Add Comment handler
+  // Add Comment handler (syncs to server store so AI & both partners see it)
+  const [aiCommentingId, setAiCommentingId] = useState<string | null>(null);
   const handleAddComment = () => {
     if (!activeMemory || !newCommentText.trim()) return;
+    const textVal = newCommentText.trim();
     const newComment: PolaroidComment = {
       id: `cmt_${Date.now()}`,
-      text: newCommentText.trim(),
+      text: textVal,
       createdAt: 'Just now',
     };
     onChangeMemories((prev) =>
@@ -258,6 +368,29 @@ export const MemoryArchiveSection: React.FC<MemoryArchiveSectionProps> = ({
         : null
     );
     setNewCommentText('');
+    fetch(`/api/server-memories/${activeMemory.id}/comment`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: textVal }),
+    }).catch(() => {});
+  };
+
+  const handleAskBestieToComment = async () => {
+    if (!activeMemory || aiCommentingId) return;
+    setAiCommentingId(activeMemory.id);
+    try {
+      const res = await fetch(`/api/server-memories/${activeMemory.id}/ai-enrich`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mode: 'both' }),
+      });
+      const data = await res.json();
+      if (res.ok && data.memory) {
+        onChangeMemories((prev) => prev.map((m) => (m.id === data.memory.id ? data.memory : m)));
+        setActiveMemory(data.memory);
+      }
+    } catch {}
+    setAiCommentingId(null);
   };
 
   // Create Memory handler
@@ -294,48 +427,36 @@ export const MemoryArchiveSection: React.FC<MemoryArchiveSectionProps> = ({
   const activeFocusMemory = filteredMemories[activeWheelIndex] || filteredMemories[0];
 
   return (
-    <div className="relative min-h-screen bg-[#F8F6F0] text-[#181513] py-8 sm:py-12 overflow-hidden">
-      {/* Background Decorative Color Blobs */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute top-10 -right-24 w-[500px] h-[500px] rounded-full opacity-20 blur-3xl"
-        style={{ background: 'radial-gradient(circle, #8E3542 0%, #C85A32 50%, transparent 80%)' }}
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute top-[50%] -left-32 w-[420px] h-[420px] rounded-full opacity-20 blur-3xl"
-        style={{ background: 'radial-gradient(circle, #2E6648 0%, #D9F944 60%, transparent 80%)' }}
-      />
-
-      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8 sm:space-y-10">
+    <div className="relative min-h-screen w-full max-w-full bg-[#F3EFE6] text-[#141413] py-6 sm:py-10 overflow-x-hidden">
+      <div className="relative z-10 max-w-7xl mx-auto px-3 sm:px-6 lg:px-10 space-y-8 sm:space-y-10">
         {/* =========================================================================
             SECTION HEADER & VIEW SWITCHER
             ========================================================================= */}
-        <div className="border-b border-[#DDD4C8] pb-6 space-y-4">
+        <div className="border-b-2 border-[#141413] pb-6 space-y-4">
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
             <div className="space-y-2">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[10px] font-mono tracking-widest uppercase px-2.5 py-0.5 rounded-full bg-[#181513] text-[#F8F6F0] font-bold">
-                  ARCHIVE // 001—{String(memories.length).padStart(3, '0')}
+                <span className="text-[10px] font-mono tracking-widest uppercase px-2.5 py-0.5 rounded-full bg-[#141413] text-[#D9F044] font-bold">
+                  VOLUME 08 // THE ARCHIVE · 001—{String(memories.length).padStart(3, '0')}
                 </span>
-                <span className="text-xs font-mono text-[#8E3542] tracking-widest uppercase font-bold px-2 py-0.5 rounded-full bg-[#8E3542]/10 border border-[#8E3542]/20">
-                  5 CURATED PERSPECTIVES
+                <span className="text-[10px] font-mono text-[#A84735] tracking-widest uppercase font-bold">
+                  6 ARCHIVAL FORMATS
                 </span>
               </div>
-              <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-tight text-[#181513]">
+              <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight text-[#141413] leading-[0.92]">
                 The Memory Archive
               </h1>
-              <p className="text-sm text-[#4A423D] max-w-xl leading-relaxed">
-                One unified collection of photographs, quiet mornings, and wild nights — experienced through
-                the rotational memory wheel, masonry wall, 35mm filmstrip, contact sheet, or chronological timeline.
+              <p className="text-sm text-[#33312B] max-w-xl leading-relaxed font-serif italic">
+                Quiet mornings, birthday flowers, and late nights preserved across silver gelatin &amp; print.
               </p>
             </div>
 
             {/* View Mode Switcher */}
             <div className="flex flex-wrap items-center gap-2">
-              <div className="flex items-center bg-white/70 backdrop-blur-md p-1 rounded-xl border border-[#DDD4C8] shadow-sm">
+              <div className="flex flex-wrap items-center bg-[#FAF7F2] p-1 border border-[#141413]">
                 {[
                   { id: 'wheel', label: 'Photo Wheel', icon: RotateCcw },
+                  { id: 'collage', label: 'Collage Table', icon: SlidersHorizontal },
                   { id: 'masonry', label: 'Masonry', icon: Grid },
                   { id: 'filmstrip', label: 'Filmstrip', icon: Film },
                   { id: 'timeline', label: 'Timeline', icon: Calendar },
@@ -348,10 +469,10 @@ export const MemoryArchiveSection: React.FC<MemoryArchiveSectionProps> = ({
                       key={vm.id}
                       type="button"
                       onClick={() => setViewMode(vm.id as ArchiveViewMode)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-mono font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+                      className={`px-3 py-1.5 text-xs font-mono font-bold flex items-center gap-1.5 pressable cursor-pointer ${
                         isActive
-                          ? 'bg-[#181513] text-[#FAF7F2] shadow-md'
-                          : 'text-[#6B615A] hover:text-[#181513] hover:bg-[#F2ECE4]'
+                          ? 'bg-[#141413] text-[#D9F044]'
+                          : 'text-[#4A423D] hover:text-[#141413] hover:bg-[#EFE9DA]'
                       }`}
                     >
                       <Icon size={13} />
@@ -365,7 +486,7 @@ export const MemoryArchiveSection: React.FC<MemoryArchiveSectionProps> = ({
               <button
                 type="button"
                 onClick={() => setIsAddModalOpen(true)}
-                className="px-4 py-2 rounded-xl bg-[#8E3542] hover:bg-[#6c2832] text-white text-xs font-mono font-bold flex items-center gap-1.5 transition-colors cursor-pointer shadow-md"
+                className="px-4 py-2 bg-[#8E3542] hover:bg-[#6c2832] text-white text-xs font-mono font-bold flex items-center gap-1.5 pressable cursor-pointer border border-[#141413]"
               >
                 <Plus size={14} />
                 <span>Add Memory</span>
@@ -374,24 +495,24 @@ export const MemoryArchiveSection: React.FC<MemoryArchiveSectionProps> = ({
           </div>
 
           {/* Filtering and Search Controls */}
-          <div className="pt-4 border-t border-[#DDD4C8]/60 flex flex-wrap items-center justify-between gap-4 text-xs font-mono">
+          <div className="pt-4 border-t border-[#141413]/20 flex flex-wrap items-center justify-between gap-4 text-xs font-mono">
             <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-              <span className="text-[#827870] uppercase text-[10px] tracking-wider font-bold">
+              <span className="text-[#827C70] uppercase text-[10px] tracking-wider font-bold">
                 CATEGORY:
               </span>
               {['all', 'late_night', 'bed_peace', 'adventure', 'inside_joke', 'milestone'].map(
                 (cat) => {
                   const isSel = selectedCategory === cat;
-                  const colorMeta = CATEGORY_COLORS[cat] || { bg: 'bg-[#181513]', text: 'text-white' };
+                  const colorMeta = CATEGORY_COLORS[cat] || { bg: 'bg-[#141413]', text: 'text-[#D9F044]' };
                   return (
                     <button
                       key={cat}
                       type="button"
                       onClick={() => setSelectedCategory(cat)}
-                      className={`px-3 py-1 rounded-full text-xs font-bold transition-all cursor-pointer capitalize shadow-xs ${
+                      className={`px-3 py-1 rounded-full text-xs font-bold pressable cursor-pointer capitalize ${
                         isSel
-                          ? `${colorMeta.bg} ${colorMeta.text} scale-105 shadow-sm`
-                          : 'bg-white text-[#4A423D] border border-[#DDD4C8] hover:border-[#181513]'
+                          ? `${colorMeta.bg} ${colorMeta.text} border border-[#141413]`
+                          : 'bg-[#FAF7F2] text-[#33312B] border border-[#141413]/30 hover:border-[#141413]'
                       }`}
                     >
                       {cat.replace('_', ' ')}
@@ -403,20 +524,20 @@ export const MemoryArchiveSection: React.FC<MemoryArchiveSectionProps> = ({
 
             <div className="flex items-center gap-3">
               <div className="relative">
-                <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#827870]" />
+                <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#827C70]" />
                 <input
                   type="text"
                   placeholder="Search memories..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-8 pr-3 py-1.5 rounded-xl border border-[#D5C9BE] bg-white text-xs text-[#181513] placeholder-[#827870] focus:outline-none focus:border-[#8E3542] w-36 sm:w-48 shadow-xs"
+                  className="pl-8 pr-3 py-1.5 border border-[#141413]/35 bg-white text-xs text-[#141413] placeholder-[#827C70] focus:outline-none focus:border-[#8E3542] w-36 sm:w-48"
                 />
               </div>
 
               <select
                 value={selectedAuthor}
                 onChange={(e) => setSelectedAuthor(e.target.value)}
-                className="px-3 py-1.5 rounded-xl border border-[#D5C9BE] bg-white text-xs font-bold text-[#181513] focus:outline-none cursor-pointer shadow-xs"
+                className="px-3 py-1.5 border border-[#141413]/35 bg-white text-xs font-bold text-[#141413] focus:outline-none cursor-pointer"
               >
                 <option value="all">All Authors</option>
                 <option value="Mr. Slappy">Mr. Slappy</option>
@@ -428,121 +549,10 @@ export const MemoryArchiveSection: React.FC<MemoryArchiveSectionProps> = ({
         </div>
 
         {/* =========================================================================
-            VIEW 1: SIGNATURE PHOTOWHEEL (MOBILE-OPTIMIZED WITH GESTURE SWIPING)
+            VIEW 1: SIGNATURE 3D PHOTO WHEEL (RESPONSIVE TOUCH & AUTO-ROTATING)
             ========================================================================= */}
         {viewMode === 'wheel' && (
           <div className="space-y-6">
-            {/* ---- MOBILE FLAT CAROUSEL (avoids 3D distortion on small screens) ---- */}
-            {isMobile ? (
-              <div className="space-y-4">
-                <div
-                  className="relative w-full rounded-3xl overflow-hidden bg-gradient-to-b from-[#181513] via-[#1F1C1A] to-[#12100F] border border-[#2D2A27] shadow-2xl p-4"
-                >
-                  <div className="pointer-events-none absolute top-3 left-4 text-[10px] font-mono text-white/60 tracking-widest flex items-center gap-2 z-10">
-                    <span className="w-2 h-2 rounded-full bg-[#D9F944] animate-pulse" />
-                    <span className="font-bold">THE MEMORY WHEEL // {activeWheelIndex + 1} OF {totalCount}</span>
-                  </div>
-
-                  {/* Prev / Next arrows */}
-                  <button
-                    type="button"
-                    onClick={() => rotateStep('prev')}
-                    className="absolute left-2 top-1/2 -translate-y-1/2 z-30 p-2.5 rounded-full bg-black/60 hover:bg-black/90 text-white backdrop-blur-md border border-white/20 transition-all cursor-pointer shadow-lg active:scale-95"
-                    aria-label="Previous Memory"
-                  >
-                    <ChevronLeft size={18} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => rotateStep('next')}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 z-30 p-2.5 rounded-full bg-black/60 hover:bg-black/90 text-white backdrop-blur-md border border-white/20 transition-all cursor-pointer shadow-lg active:scale-95"
-                    aria-label="Next Memory"
-                  >
-                    <ChevronRight size={18} />
-                  </button>
-
-                  {/* Snap Scroll Carousel */}
-                  <div
-                    className="flex overflow-x-auto gap-4 py-10 no-scrollbar"
-                    style={{ scrollSnapType: 'x mandatory', WebkitOverflowScrolling: 'touch' }}
-                  >
-                    {filteredMemories.map((mem, idx) => {
-                      const isCurrent = idx === activeWheelIndex;
-                      const isZooming = zoomingCardId === mem.id;
-                      const imgSrc = resolveEditorialMemoryPhoto(mem.id, mem.imageUrl);
-                      const colorMeta = CATEGORY_COLORS[mem.category] || { bg: 'bg-[#D9F944]', text: 'text-[#181513]' };
-                      return (
-                        <div
-                          key={mem.id}
-                          onClick={() => {
-                            if (isCurrent) {
-                              setZoomingCardId(mem.id);
-                              setTimeout(() => {
-                                setActiveMemory(mem);
-                                setZoomingCardId(null);
-                              }, 480);
-                            } else {
-                              rotateToItem(idx);
-                            }
-                          }}
-                          className={`relative shrink-0 rounded-2xl overflow-hidden cursor-pointer flex flex-col justify-end text-white${isZooming ? ' animate-bounce-zoom' : ''}`}
-                          style={{
-                            width: '85vw',
-                            maxWidth: '320px',
-                            height: '400px',
-                            scrollSnapAlign: 'center',
-                            transition: 'filter 0.4s ease, box-shadow 0.4s ease, transform 0.4s ease',
-                            transform: `scale(${isCurrent ? (isZooming ? 1.08 : 1) : 0.92})`,
-                            borderColor: isCurrent ? '#D9F944' : 'rgba(255,255,255,0.12)',
-                            boxShadow: isCurrent
-                              ? '0 0 40px rgba(217,249,68,0.3), 0 25px 50px rgba(0,0,0,0.6)'
-                              : '0 10px 25px -10px rgba(0,0,0,0.8)',
-                            filter: isCurrent ? undefined : 'brightness(0.65) saturate(0.7)',
-                            border: `2px solid ${isCurrent ? '#D9F944' : 'rgba(255,255,255,0.12)'}`,
-                          }}
-                        >
-                          <img
-                            src={imgSrc}
-                            alt={mem.title}
-                            className="absolute inset-0 w-full h-full object-cover pointer-events-none"
-                          />
-                          <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/40 to-transparent pointer-events-none" />
-                          <div className="relative z-10 space-y-1 p-3.5">
-                            <span className={`text-[8px] font-mono tracking-widest uppercase font-extrabold px-1.5 py-0.5 rounded ${colorMeta.bg} ${colorMeta.text}`}>
-                              {mem.category.replace('_', ' ')}
-                            </span>
-                            <div className="text-[9px] font-mono tracking-wider text-white/80 pt-0.5">{mem.date}</div>
-                            <div className="font-display text-sm font-bold truncate">{mem.title}</div>
-                            {isCurrent && (
-                              <div className="text-[9px] font-mono text-[#D9F944] flex items-center justify-between pt-1 border-t border-white/20 font-bold">
-                                <span>TAP TO EXPAND</span>
-                                <Eye size={10} />
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  {/* Dot indicators */}
-                  <div className="flex items-center justify-center gap-1.5 pb-1">
-                    {filteredMemories.map((_, i) => (
-                      <button
-                        key={i}
-                        type="button"
-                        onClick={() => rotateToItem(i)}
-                        className={`h-2 rounded-full transition-all cursor-pointer ${activeWheelIndex === i ? 'w-6 bg-[#D9F944]' : 'w-2 bg-white/30 hover:bg-white/60'}`}
-                        aria-label={`Jump to photo ${i + 1}`}
-                      />
-                    ))}
-                  </div>
-                </div>
-              </div>
-            ) : (
-            /* ---- DESKTOP 3D WHEEL ---- */
-            <div>
-            {/* Photowheel Stage Container */}
             <div
               onPointerDown={handlePointerDown}
               onPointerMove={handlePointerMove}
@@ -550,23 +560,46 @@ export const MemoryArchiveSection: React.FC<MemoryArchiveSectionProps> = ({
               onTouchStart={handleTouchStart}
               onTouchMove={handleTouchMove}
               onTouchEnd={handleTouchEnd}
-              className="relative w-full h-[450px] sm:h-[550px] rounded-3xl overflow-hidden bg-gradient-to-b from-[#181513] via-[#1F1C1A] to-[#12100F] border border-[#2D2A27] select-none touch-pan-y cursor-grab active:cursor-grabbing flex flex-col items-center justify-between p-4 sm:p-6 shadow-2xl"
-              style={{ perspective: isMobile ? '700px' : '1000px' }}
+              onMouseEnter={() => setIsHovered(true)}
+              onMouseLeave={() => setIsHovered(false)}
+              className="relative w-full h-[520px] sm:h-[580px] overflow-hidden bg-[#141413] border-2 border-[#141413] select-none touch-pan-y cursor-grab active:cursor-grabbing flex flex-col items-center justify-between p-4 sm:p-6 pb-20 sm:pb-6 shadow-2xl"
+              style={{ perspective: isMobile ? '750px' : '1100px' }}
             >
-              {/* Background ambient lighting and coordinate grid */}
               <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(217,249,68,0.08)_0%,transparent_70%)]" />
-              
-              <div className="pointer-events-none absolute top-4 left-4 sm:left-6 text-[10px] font-mono text-white/60 tracking-widest flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-[#D9F944] animate-pulse" />
-                <span className="font-bold">THE MEMORY WHEEL // {activeWheelIndex + 1} OF {totalCount}</span>
-                <span className="hidden sm:inline">• SWIPE OR DRAG</span>
+
+              <div className="relative z-30 w-full flex items-center justify-between gap-2 text-[10px] font-mono text-white/80">
+                <div className="flex items-center gap-2">
+                  <span className={`w-2 h-2 rounded-full ${isAutoRotating && !isHovered && !isInteracting ? 'bg-[#D9F044]' : 'bg-white/40'}`} />
+                  <span className="font-bold tracking-wider text-white">
+                    3D MEMORY CYLINDER // {activeWheelIndex + 1} OF {totalCount}
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setIsAutoRotating((p) => !p);
+                    }}
+                    className={`px-2.5 py-1 rounded-full text-[9px] font-mono font-bold tracking-wider transition-colors cursor-pointer border ${
+                      isAutoRotating && !isHovered && !isInteracting
+                        ? 'bg-[#D9F044]/20 border-[#D9F044] text-[#D9F044]'
+                        : 'bg-white/10 border-white/20 text-white/70 hover:text-white'
+                    }`}
+                  >
+                    {isAutoRotating && !isHovered && !isInteracting ? 'AUTO-SPIN: ACTIVE' : 'AUTO-SPIN: PAUSED'}
+                  </button>
+                </div>
               </div>
 
-              {/* Mobile Quick Tap Arrows (Floating Left and Right) */}
               <button
                 type="button"
-                onClick={() => rotateStep('prev')}
-                className="absolute left-2 top-1/2 -translate-y-1/2 z-30 p-2.5 rounded-full bg-black/60 hover:bg-black/90 text-white backdrop-blur-md border border-white/20 transition-all cursor-pointer shadow-lg active:scale-95"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  rotateStep('prev');
+                }}
+                className="absolute left-2.5 top-1/2 -translate-y-1/2 z-30 p-2.5 sm:p-3 rounded-full bg-black/70 hover:bg-black text-white border border-white/25 pressable cursor-pointer shadow-xl"
                 aria-label="Previous Memory"
               >
                 <ChevronLeft size={18} />
@@ -574,16 +607,18 @@ export const MemoryArchiveSection: React.FC<MemoryArchiveSectionProps> = ({
 
               <button
                 type="button"
-                onClick={() => rotateStep('next')}
-                className="absolute right-2 top-1/2 -translate-y-1/2 z-30 p-2.5 rounded-full bg-black/60 hover:bg-black/90 text-white backdrop-blur-md border border-white/20 transition-all cursor-pointer shadow-lg active:scale-95"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  rotateStep('next');
+                }}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 z-30 p-2.5 sm:p-3 rounded-full bg-black/70 hover:bg-black text-white border border-white/25 pressable cursor-pointer shadow-xl"
                 aria-label="Next Memory"
               >
                 <ChevronRight size={18} />
               </button>
 
-              {/* Rotational Carousel 3D Track */}
               <div
-                className="relative my-auto w-[180px] sm:w-[250px] h-[260px] sm:h-[340px] transition-transform duration-300 ease-out"
+                className="relative my-auto w-[170px] sm:w-[240px] h-[255px] sm:h-[330px] transition-transform duration-300 ease-out"
                 style={{
                   transformStyle: 'preserve-3d',
                   transform: `translateZ(-${wheelRadius}px) rotateY(${wheelRotation}deg)`,
@@ -592,45 +627,39 @@ export const MemoryArchiveSection: React.FC<MemoryArchiveSectionProps> = ({
                 {filteredMemories.map((mem, idx) => {
                   const itemAngle = idx * anglePerItem;
                   const isCurrent = idx === activeWheelIndex;
+                  const isZooming = zoomingCardId === mem.id;
                   const imgSrc = resolveEditorialMemoryPhoto(mem.id, mem.imageUrl);
                   const colorMeta = CATEGORY_COLORS[mem.category] || { bg: 'bg-[#D9F944]', text: 'text-[#181513]' };
 
-                  const isZooming = zoomingCardId === mem.id;
                   return (
                     <div
                       key={mem.id}
-                      onClick={() => {
-                        if (isCurrent) {
-                          // Trigger bouncy zoom before opening lightbox
-                          setZoomingCardId(mem.id);
-                          setTimeout(() => {
-                            setActiveMemory(mem);
-                            setZoomingCardId(null);
-                          }, 480);
-                        } else {
-                          rotateToItem(idx);
-                        }
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleCardTap(mem, idx);
                       }}
-                      className={`absolute inset-0 rounded-2xl overflow-hidden border cursor-pointer shadow-2xl flex flex-col justify-end p-3.5 text-white${isZooming ? ' animate-bounce-zoom' : ''}`}
+                      className={`absolute inset-0 overflow-hidden cursor-pointer shadow-2xl flex flex-col justify-end p-3.5 text-white transition-[transform,filter,border-color] duration-300 ease-out ${
+                        isZooming ? 'animate-bounce-zoom ring-4 ring-[#D9F944]' : ''
+                      }`}
                       style={{
-                        transform: `rotateY(${itemAngle}deg) translateZ(${wheelRadius}px) scale(${isZooming ? 1.08 : 1})`,
-                        transition: 'filter 0.4s ease, box-shadow 0.4s ease, transform 0.4s ease',
-                        borderColor: isCurrent ? '#D9F944' : 'rgba(255,255,255,0.12)',
+                        transform: `rotateY(${itemAngle}deg) translateZ(${wheelRadius}px) scale(${isCurrent ? 1.04 : 0.94})`,
+                        borderColor: isCurrent ? '#D9F944' : 'rgba(255,255,255,0.18)',
+                        borderWidth: isCurrent ? '2px' : '1px',
                         boxShadow: isCurrent
-                          ? '0 0 40px rgba(217,249,68,0.3), 0 25px 50px rgba(0,0,0,0.6)'
+                          ? '0 0 40px rgba(217,249,68,0.3), 0 25px 50px rgba(0,0,0,0.75)'
                           : '0 10px 25px -10px rgba(0,0,0,0.8)',
-                        filter: isCurrent ? undefined : 'brightness(0.65) saturate(0.7)',
+                        filter: isCurrent ? 'brightness(1.05)' : 'brightness(0.60) saturate(0.75)',
                       }}
                     >
                       <img
                         src={imgSrc}
                         alt={mem.title}
-                        className="absolute inset-0 w-full h-full object-cover pointer-events-none"
+                        className="absolute inset-0 w-full h-full object-cover pointer-events-none transition-transform duration-500 ease-out hover:scale-105"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/40 to-transparent pointer-events-none" />
 
                       <div className="relative z-10 space-y-1">
-                        <span className={`text-[8px] font-mono tracking-widest uppercase font-extrabold px-1.5 py-0.5 rounded ${colorMeta.bg} ${colorMeta.text}`}>
+                        <span className={`text-[8px] font-mono tracking-widest uppercase font-extrabold px-1.5 py-0.5 ${colorMeta.bg} ${colorMeta.text}`}>
                           {mem.category.replace('_', ' ')}
                         </span>
                         <div className="text-[9px] font-mono tracking-wider text-white/80 pt-0.5">
@@ -639,30 +668,22 @@ export const MemoryArchiveSection: React.FC<MemoryArchiveSectionProps> = ({
                         <div className="font-display text-sm font-bold truncate">
                           {mem.title}
                         </div>
-                        {isCurrent && (
-                          <div className="text-[9px] font-mono text-[#D9F944] flex items-center justify-between pt-1 border-t border-white/20 font-bold">
-                            <span>TAP TO EXPAND</span>
-                            <Eye size={10} />
-                          </div>
-                        )}
                       </div>
                     </div>
                   );
                 })}
               </div>
 
-              {/* Bottom Wheel Dots for Mobile Instant Touch Jumping */}
               <div className="relative z-20 w-full flex flex-col sm:flex-row items-center justify-between gap-3 text-xs font-mono text-white/70">
-                {/* Dots indicator */}
                 <div className="flex items-center gap-1.5 overflow-x-auto max-w-full py-1">
                   {filteredMemories.map((_, i) => (
                     <button
                       key={i}
                       type="button"
                       onClick={() => rotateToItem(i)}
-                      className={`h-2 rounded-full transition-all cursor-pointer ${
+                      className={`h-2 rounded-full transition-[width,background-color] duration-200 cursor-pointer ${
                         activeWheelIndex === i
-                          ? 'w-6 bg-[#D9F944]'
+                          ? 'w-6 bg-[#D9F044]'
                           : 'w-2 bg-white/30 hover:bg-white/60'
                       }`}
                       aria-label={`Jump to photo ${i + 1}`}
@@ -673,29 +694,27 @@ export const MemoryArchiveSection: React.FC<MemoryArchiveSectionProps> = ({
                 {activeFocusMemory && (
                   <div className="flex items-center gap-3">
                     <span className="font-display italic text-[#FAF7F2] truncate max-w-[180px] sm:max-w-xs text-xs">
-                      “{activeFocusMemory.title}”
+                      &ldquo;{activeFocusMemory.title}&rdquo;
                     </span>
                     <button
                       type="button"
-                      onClick={() => setActiveMemory(activeFocusMemory)}
-                      className="px-3 py-1 rounded-full bg-[#D9F944] text-[#181513] font-bold text-xs hover:bg-white transition-colors cursor-pointer shadow-md"
+                      onClick={() => handleCardTap(activeFocusMemory, activeWheelIndex)}
+                      className="px-3.5 py-1 rounded-full bg-[#D9F044] text-[#141413] font-bold text-xs hover:bg-white pressable cursor-pointer shadow-md flex items-center gap-1"
                     >
-                      OPEN LIGHTBOX
+                      <Eye size={12} />
+                      <span>OPEN</span>
                     </button>
                   </div>
                 )}
               </div>
             </div>
-            {/* END DESKTOP 3D WHEEL */}
-            </div>
-            )} {/* end isMobile ternary */}
 
-            {/* Selected Wheel Focus Detail Card (Glassmorphic) */}
+            {/* Selected Wheel Focus Detail Sheet */}
             {activeFocusMemory && (
-              <div className="p-5 sm:p-6 rounded-2xl glass-card border border-[#DDD4C8] shadow-lg flex flex-col md:flex-row items-center justify-between gap-6 border-l-4 border-l-[#8E3542]">
+              <div className="p-5 sm:p-6 bg-[#FAF7F2] border-2 border-[#141413] border-l-4 border-l-[#8E3542] shadow-lg flex flex-col md:flex-row items-center justify-between gap-6">
                 <div className="space-y-2 max-w-xl">
-                  <div className="flex items-center gap-2 text-xs font-mono text-[#827870]">
-                    <span className="uppercase text-[#8E3542] font-extrabold px-2 py-0.5 rounded bg-[#8E3542]/10">
+                  <div className="flex items-center gap-2 text-xs font-mono text-[#827C70]">
+                    <span className="uppercase text-[#8E3542] font-extrabold px-2 py-0.5 bg-[#8E3542]/10">
                       {activeFocusMemory.category.replace('_', ' ')}
                     </span>
                     <span>•</span>
@@ -703,10 +722,10 @@ export const MemoryArchiveSection: React.FC<MemoryArchiveSectionProps> = ({
                     <span>•</span>
                     <span>BY {activeFocusMemory.author.toUpperCase()}</span>
                   </div>
-                  <h3 className="font-display text-2xl font-bold tracking-tight text-[#181513]">
+                  <h3 className="font-display text-2xl font-bold tracking-tight text-[#141413]">
                     {activeFocusMemory.title}
                   </h3>
-                  <p className="text-sm text-[#4A423D] leading-relaxed">
+                  <p className="text-sm text-[#33312B] leading-relaxed font-serif italic">
                     {activeFocusMemory.story}
                   </p>
                 </div>
@@ -716,17 +735,17 @@ export const MemoryArchiveSection: React.FC<MemoryArchiveSectionProps> = ({
                     <button
                       type="button"
                       onClick={() => onPlayTrack('bed_peace_vibe')}
-                      className="px-3.5 py-2 rounded-xl bg-[#181513] text-white text-xs font-mono flex items-center gap-1.5 hover:bg-[#8E3542] transition-colors cursor-pointer shadow-sm"
+                      className="px-3.5 py-2 bg-[#141413] text-white text-xs font-mono flex items-center gap-1.5 hover:bg-[#8E3542] pressable cursor-pointer"
                       title="Play memory associated track"
                     >
-                      <Disc3 size={13} className="animate-spin text-[#D9F944]" />
+                      <Disc3 size={13} className="animate-spin text-[#D9F044]" />
                       <span>{activeFocusMemory.associatedTrack}</span>
                     </button>
                   )}
                   <button
                     type="button"
                     onClick={() => handleLike(activeFocusMemory.id)}
-                    className="px-3.5 py-2 rounded-xl bg-white border border-[#DDD4C8] text-[#8E3542] hover:bg-[#FAF7F2] text-xs font-mono font-bold flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
+                    className="px-3.5 py-2 bg-white border border-[#141413] text-[#8E3542] hover:bg-[#FAF7F2] text-xs font-mono font-bold flex items-center gap-1.5 pressable cursor-pointer"
                   >
                     <Heart size={13} fill="#8E3542" />
                     <span>{activeFocusMemory.likes}</span>
@@ -738,7 +757,7 @@ export const MemoryArchiveSection: React.FC<MemoryArchiveSectionProps> = ({
         )}
 
         {/* =========================================================================
-            VIEW 2: MASONRY WALL (COLOR ACCENTED)
+            VIEW 2: MASONRY WALL (SHARP ARCHIVAL PRINT CARDS)
             ========================================================================= */}
         {viewMode === 'masonry' && (
           <div className="columns-1 sm:columns-2 lg:columns-3 gap-6 space-y-6">
@@ -750,43 +769,43 @@ export const MemoryArchiveSection: React.FC<MemoryArchiveSectionProps> = ({
                 <div
                   key={mem.id}
                   onClick={() => setActiveMemory(mem)}
-                  className="break-inside-avoid p-4 rounded-2xl bg-white border border-[#DDD4C8] shadow-md hover:border-[#181513] transition-all cursor-pointer group space-y-3"
+                  className="break-inside-avoid p-4 bg-[#FAF7F2] border-2 border-[#141413] shadow-md hover:shadow-xl transition-shadow duration-200 cursor-pointer group space-y-3"
                 >
-                  <div className="relative rounded-xl overflow-hidden bg-[#E8DFD6]">
+                  <div className="relative overflow-hidden bg-[#141413] border border-[#141413]/25">
                     <img
                       src={imgSrc}
                       alt={mem.title}
-                      className="w-full h-auto object-cover group-hover:scale-102 transition-transform duration-300"
+                      className="w-full h-auto object-cover group-hover:scale-105 transition-transform duration-300 ease-out"
                     />
                     <div className="absolute top-2 left-2">
-                      <span className={`px-2 py-0.5 rounded text-[9px] font-mono font-bold uppercase shadow-sm ${colorMeta.bg} ${colorMeta.text}`}>
+                      <span className={`px-2 py-0.5 text-[9px] font-mono font-bold uppercase shadow-sm ${colorMeta.bg} ${colorMeta.text}`}>
                         {mem.category.replace('_', ' ')}
                       </span>
                     </div>
-                    <div className="absolute top-2 right-2 px-2 py-0.5 rounded bg-black/60 backdrop-blur-md text-white text-[10px] font-mono">
+                    <div className="absolute top-2 right-2 px-2 py-0.5 bg-black/75 text-white text-[10px] font-mono">
                       {mem.date}
                     </div>
                   </div>
 
                   <div className="space-y-1">
-                    <div className="text-[10px] font-mono uppercase text-[#827870] font-bold tracking-wider">
+                    <div className="text-[10px] font-mono uppercase text-[#827C70] font-bold tracking-wider">
                       BY {mem.author.toUpperCase()}
                     </div>
-                    <h3 className="font-display text-lg font-bold text-[#181513] group-hover:text-[#8E3542] transition-colors">
+                    <h3 className="font-display text-lg font-bold text-[#141413] group-hover:text-[#A84735] transition-colors">
                       {mem.title}
                     </h3>
-                    <p className="text-xs text-[#4A423D] line-clamp-3 leading-relaxed font-sans">
+                    <p className="text-xs text-[#33312B] line-clamp-3 leading-relaxed font-serif italic">
                       {mem.story}
                     </p>
                   </div>
 
-                  <div className="pt-2 flex items-center justify-between border-t border-[#DDD4C8]/60 text-xs font-mono text-[#827870]">
+                  <div className="pt-2 flex items-center justify-between border-t border-dashed border-[#141413]/25 text-xs font-mono text-[#827C70]">
                     <span className="flex items-center gap-1 text-[#8E3542] font-bold">
                       <Heart size={12} fill="#8E3542" />
                       <span>{mem.likes}</span>
                     </span>
-                    <span className="group-hover:text-[#181513] font-bold flex items-center gap-1">
-                      EXPAND <Maximize2 size={11} />
+                    <span className="group-hover:text-[#141413] font-bold flex items-center gap-1">
+                      <Maximize2 size={12} />
                     </span>
                   </div>
                 </div>
@@ -799,13 +818,12 @@ export const MemoryArchiveSection: React.FC<MemoryArchiveSectionProps> = ({
             VIEW 3: 35MM FILMSTRIP
             ========================================================================= */}
         {viewMode === 'filmstrip' && (
-          <div className="p-6 rounded-3xl bg-[#181513] text-[#FAF7F2] border border-[#2D2A27] space-y-6 shadow-2xl">
-            <div className="flex items-center justify-between text-xs font-mono text-white/60 border-b border-white/10 pb-3">
+          <div className="p-6 bg-[#141413] text-[#F3EFE6] border-2 border-[#141413] space-y-6 shadow-2xl">
+            <div className="flex items-center justify-between text-xs font-mono text-white/65 border-b border-white/15 pb-3">
               <span className="flex items-center gap-2">
-                <Film size={15} className="text-[#D9F944]" />
+                <Film size={15} className="text-[#D9F044]" />
                 <span className="font-bold">35MM CONTINUOUS NEGATIVE STRIP // KODAK 400</span>
               </span>
-              <span>SCROLL HORIZONTALLY</span>
             </div>
 
             <div className="overflow-x-auto py-4 flex items-stretch gap-6 no-scrollbar touch-pan-x">
@@ -815,28 +833,28 @@ export const MemoryArchiveSection: React.FC<MemoryArchiveSectionProps> = ({
                   <div
                     key={mem.id}
                     onClick={() => setActiveMemory(mem)}
-                    className="w-72 shrink-0 bg-black p-3.5 rounded-xl border border-white/20 shadow-2xl space-y-3 cursor-pointer group hover:border-[#D9F944] transition-colors"
+                    className="w-72 shrink-0 bg-black p-3.5 border border-white/25 shadow-2xl space-y-3 cursor-pointer group hover:border-[#D9F044] transition-colors"
                   >
                     <div className="flex justify-between px-1">
                       {[...Array(6)].map((_, idx) => (
-                        <div key={idx} className="w-2.5 h-3 bg-white/20 rounded-sm" />
+                        <div key={idx} className="w-2.5 h-3 bg-white/20" />
                       ))}
                     </div>
 
-                    <div className="relative h-48 rounded-lg overflow-hidden bg-neutral-900">
+                    <div className="relative h-48 overflow-hidden bg-neutral-900">
                       <img
                         src={imgSrc}
                         alt={mem.title}
-                        className="w-full h-full object-cover transition-transform group-hover:scale-105 duration-300"
+                        className="w-full h-full object-cover transition-transform group-hover:scale-105 duration-300 ease-out"
                       />
-                      <div className="absolute bottom-1 right-1 text-[9px] font-mono text-white/70 bg-black/70 px-1 rounded">
+                      <div className="absolute bottom-1 right-1 text-[9px] font-mono text-white/75 bg-black/75 px-1">
                         #{String(i + 1).padStart(2, '0')}A
                       </div>
                     </div>
 
                     <div className="flex justify-between px-1">
                       {[...Array(6)].map((_, idx) => (
-                        <div key={idx} className="w-2.5 h-3 bg-white/20 rounded-sm" />
+                        <div key={idx} className="w-2.5 h-3 bg-white/20" />
                       ))}
                     </div>
 
@@ -846,7 +864,7 @@ export const MemoryArchiveSection: React.FC<MemoryArchiveSectionProps> = ({
                       </div>
                       <div className="text-[10px] font-mono text-white/60 flex items-center justify-between">
                         <span>{mem.date}</span>
-                        <span className="text-[#D9F944] font-bold">{mem.author}</span>
+                        <span className="text-[#D9F044] font-bold">{mem.author}</span>
                       </div>
                     </div>
                   </div>
@@ -860,44 +878,44 @@ export const MemoryArchiveSection: React.FC<MemoryArchiveSectionProps> = ({
             VIEW 4: CHRONOLOGICAL ARCHIVE (TIMELINE)
             ========================================================================= */}
         {viewMode === 'timeline' && (
-          <div className="relative border-l-4 border-[#C85A32] pl-6 sm:pl-8 ml-4 sm:ml-6 space-y-10 py-4">
+          <div className="relative border-l-4 border-[#A84735] pl-6 sm:pl-8 ml-4 sm:ml-6 space-y-10 py-4">
             {filteredMemories.map((mem, index) => {
               const imgSrc = resolveEditorialMemoryPhoto(mem.id, mem.imageUrl);
               return (
                 <div key={mem.id} className="relative group">
-                  <div className="absolute -left-[32px] sm:-left-[40px] top-1.5 w-5 h-5 rounded-full bg-[#C85A32] border-4 border-[#F8F6F0] shadow-sm group-hover:bg-[#D9F944] transition-colors" />
+                  <div className="absolute -left-[32px] sm:-left-[40px] top-1.5 w-5 h-5 rounded-full bg-[#A84735] border-4 border-[#F3EFE6] shadow-sm group-hover:bg-[#D9F044] transition-colors" />
 
-                  <div className="p-6 rounded-2xl bg-white border border-[#DDD4C8] shadow-md hover:border-[#181513] transition-all grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
-                    <div className="md:col-span-4 rounded-xl overflow-hidden h-48 bg-[#E8DFD6]">
+                  <div className="p-6 bg-[#FAF7F2] border-2 border-[#141413] shadow-md grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+                    <div className="md:col-span-4 overflow-hidden h-48 bg-[#141413] border border-[#141413]">
                       <img
                         src={imgSrc}
                         alt={mem.title}
-                        className="w-full h-full object-cover group-hover:scale-103 transition-transform"
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300 ease-out"
                       />
                     </div>
 
                     <div className="md:col-span-8 space-y-3">
-                      <div className="flex items-center gap-3 text-xs font-mono text-[#827870]">
-                        <span className="px-2.5 py-0.5 rounded-full bg-[#181513] text-white font-bold text-[10px]">
+                      <div className="flex flex-wrap items-center gap-3 text-xs font-mono text-[#827C70]">
+                        <span className="px-2.5 py-0.5 bg-[#141413] text-[#D9F044] font-bold text-[10px]">
                           CHAPTER {String(index + 1).padStart(2, '0')}
                         </span>
                         <span>{mem.date}</span>
                         <span>•</span>
-                        <span className="text-[#C85A32] uppercase font-bold">
+                        <span className="text-[#A84735] uppercase font-bold">
                           {mem.category.replace('_', ' ')}
                         </span>
                       </div>
 
-                      <h3 className="font-display text-xl sm:text-2xl font-bold text-[#181513]">
+                      <h3 className="font-display text-xl sm:text-2xl font-bold text-[#141413]">
                         {mem.title}
                       </h3>
 
-                      <p className="text-xs sm:text-sm text-[#4A423D] leading-relaxed">
+                      <p className="text-xs sm:text-sm text-[#33312B] leading-relaxed font-serif italic">
                         {mem.story}
                       </p>
 
-                      <div className="pt-2 flex items-center justify-between border-t border-[#DDD4C8]/60 text-xs font-mono">
-                        <span className="text-[#827870]">RECORDED BY {mem.author}</span>
+                      <div className="pt-2 flex items-center justify-between border-t border-dashed border-[#141413]/25 text-xs font-mono">
+                        <span className="text-[#827C70]">RECORDED BY {mem.author}</span>
                         <button
                           type="button"
                           onClick={() => setActiveMemory(mem)}
@@ -915,37 +933,173 @@ export const MemoryArchiveSection: React.FC<MemoryArchiveSectionProps> = ({
         )}
 
         {/* =========================================================================
-            VIEW 5: CONTACT SHEET
+            VIEW 5: DARKROOM CONTACT SHEET + 8X OPTICAL LOUPE
             ========================================================================= */}
         {viewMode === 'contact' && (
-          <div className="p-6 rounded-3xl bg-[#1A1817] text-[#FAF7F2] border border-white/20 space-y-6 shadow-2xl">
+          <div
+            className="p-6 bg-[#111110] text-[#FAF7F2] border-2 border-[#141413] space-y-6 shadow-2xl"
+            style={{ cursor: archiveLoupe.active ? 'none' : 'crosshair' }}
+          >
             <div className="flex items-center justify-between text-xs font-mono text-white/60 border-b border-white/10 pb-3">
               <span className="font-bold">CONTACT SHEET // MASTER PROOFS · 24 EXPOSURES</span>
-              <span className="text-[#D9F944] font-bold">RED WAX SELECTIONS</span>
+              <span className="text-[#D9F044] font-bold">RED WAX SELECTIONS</span>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
               {filteredMemories.map((mem, idx) => {
                 const imgSrc = resolveEditorialMemoryPhoto(mem.id, mem.imageUrl);
                 return (
                   <div
                     key={mem.id}
                     onClick={() => setActiveMemory(mem)}
-                    className="relative p-2 rounded-xl bg-black border border-white/20 group hover:border-[#D9F944] cursor-pointer transition-all space-y-1.5"
+                    onMouseMove={(e) => {
+                      const rect = e.currentTarget.getBoundingClientRect();
+                      setArchiveLoupe({
+                        active: true,
+                        x: e.clientX,
+                        y: e.clientY,
+                        relX: ((e.clientX - rect.left) / rect.width) * 100,
+                        relY: ((e.clientY - rect.top) / rect.height) * 100,
+                        src: imgSrc,
+                        label: `${idx + 1}A · ${mem.date}`,
+                      });
+                    }}
+                    onMouseLeave={() => setArchiveLoupe((p) => ({ ...p, active: false }))}
+                    className="relative p-2 bg-black border border-white/20 group hover:border-[#D9F044] transition-colors space-y-1.5"
                   >
-                    <div className="relative aspect-square rounded-lg overflow-hidden bg-neutral-900">
+                    <div className="relative aspect-square overflow-hidden bg-neutral-900">
                       <img
                         src={imgSrc}
                         alt={mem.title}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300 ease-out"
                       />
-                      {idx % 2 === 0 && (
-                        <div className="pointer-events-none absolute inset-2 border-2 border-red-500/80 rounded" />
+                      {idx % 3 === 0 && (
+                        <GreasePencilCircle
+                          label=""
+                          className="absolute inset-1 pointer-events-none"
+                        />
                       )}
                     </div>
                     <div className="text-[9px] font-mono text-white/70 truncate px-0.5">
                       {idx + 1}A · {mem.title}
                     </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Archive Optical Magnifying Loupe Lens */}
+        {archiveLoupe.active && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none fixed z-[9995] hidden md:block"
+            style={{
+              left: archiveLoupe.x - 80,
+              top: archiveLoupe.y - 80,
+              width: 160,
+              height: 160,
+            }}
+          >
+            <div
+              className="w-full h-full rounded-full border-4 border-[#171714] ring-2 ring-[#D9F044] shadow-2xl overflow-hidden relative bg-black"
+              style={{
+                backgroundImage: `url(${archiveLoupe.src})`,
+                backgroundSize: '260%',
+                backgroundPosition: `${archiveLoupe.relX}% ${archiveLoupe.relY}%`,
+                backgroundRepeat: 'no-repeat',
+              }}
+            >
+              <div className="absolute bottom-2 inset-x-0 text-center">
+                <span className="bg-black/85 text-[#D9F044] font-mono text-[8px] px-1.5 py-0.5">
+                  {archiveLoupe.label}
+                </span>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* =========================================================================
+            VIEW 6: INTERACTIVE WORKBENCH COLLAGE TABLE (DRAG & TOSS POLAROIDS)
+            ========================================================================= */}
+        {viewMode === 'collage' && (
+          <div
+            className="relative min-h-[620px] sm:min-h-[680px] bg-[#1C1A17] border-2 border-[#171714] shadow-2xl overflow-hidden p-4 sm:p-8 select-none"
+            onPointerMove={(e) => {
+              if (!draggingCollage) return;
+              const dx = e.clientX - draggingCollage.startX;
+              const dy = e.clientY - draggingCollage.startY;
+              setCollageLayout((prev) => ({
+                ...prev,
+                [draggingCollage.id]: {
+                  ...(prev[draggingCollage.id] || { x: 0, y: 0, rot: 0, z: topZRef.current }),
+                  x: draggingCollage.origX + dx,
+                  y: draggingCollage.origY + dy,
+                },
+              }));
+            }}
+            onPointerUp={() => setDraggingCollage(null)}
+            onPointerCancel={() => setDraggingCollage(null)}
+          >
+            <div className="flex items-center justify-between text-[10px] font-mono text-white/50 uppercase tracking-widest border-b border-white/10 pb-2 mb-4">
+              <span>DARKROOM COLLAGE TABLE // {Math.min(12, filteredMemories.length)} PRINTS</span>
+              <span>PORTRA 400 // WORKBENCH</span>
+            </div>
+
+            <div className="relative w-full h-[540px]">
+              {filteredMemories.slice(0, 12).map((mem, idx) => {
+                const imgSrc = resolveEditorialMemoryPhoto(mem.id, mem.imageUrl);
+                const defX = (idx % 4) * 240 + (idx % 2) * 28;
+                const defY = Math.floor(idx / 4) * 165 + (idx % 3) * 14;
+                const defRot = ((idx % 5) - 2) * 4.2;
+                const state = collageLayout[mem.id] || {
+                  x: defX,
+                  y: defY,
+                  rot: defRot,
+                  z: idx + 1,
+                };
+                return (
+                  <div
+                    key={mem.id}
+                    onPointerDown={(e) => {
+                      e.stopPropagation();
+                      topZRef.current += 1;
+                      setCollageLayout((prev) => ({
+                        ...prev,
+                        [mem.id]: { ...state, z: topZRef.current },
+                      }));
+                      setDraggingCollage({
+                        id: mem.id,
+                        startX: e.clientX,
+                        startY: e.clientY,
+                        origX: state.x,
+                        origY: state.y,
+                      });
+                    }}
+                    onPointerUp={(e) => {
+                      if (
+                        draggingCollage &&
+                        draggingCollage.id === mem.id &&
+                        Math.hypot(e.clientX - draggingCollage.startX, e.clientY - draggingCollage.startY) < 6
+                      ) {
+                        setActiveMemory(mem);
+                      }
+                    }}
+                    className="absolute w-44 sm:w-52 bg-[#FAF7F2] border border-[#171714] p-2 pb-4 shadow-[0_20px_35px_rgba(0,0,0,0.6)] cursor-grab active:cursor-grabbing touch-none"
+                    style={{
+                      transform: `translate3d(${state.x}px, ${state.y}px, 0) rotate(${state.rot}deg)`,
+                      zIndex: state.z,
+                    }}
+                  >
+                    <ScotchTape className="mx-auto -mt-5 mb-1 h-4 w-16" />
+                    <div className="aspect-[4/5] bg-[#141413] overflow-hidden pointer-events-none">
+                      <img src={imgSrc} alt={mem.title} className="w-full h-full object-cover" />
+                    </div>
+                    <div className="pt-2 font-handwriting text-base font-bold text-[#171714] truncate leading-none">
+                      {mem.title}
+                    </div>
+                    <div className="text-[9px] font-mono text-[#77766f] pt-0.5">{mem.date}</div>
                   </div>
                 );
               })}
@@ -965,7 +1119,7 @@ export const MemoryArchiveSection: React.FC<MemoryArchiveSectionProps> = ({
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="animate-scale-in relative max-w-5xl w-full max-h-[94vh] overflow-y-auto rounded-3xl bg-[#FAF7F2] border border-white/40 shadow-2xl flex flex-col md:flex-row text-[#181513]"
+              className="dialog-enter relative max-w-5xl w-full max-h-[94vh] overflow-y-auto bg-[#FAF7F2] border-2 border-[#141413] shadow-2xl flex flex-col md:flex-row text-[#141413]"
             >
               <button
                 type="button"
@@ -1035,13 +1189,44 @@ export const MemoryArchiveSection: React.FC<MemoryArchiveSectionProps> = ({
                     <div>ARCHIVE STATUS: PERMANENTLY PRESERVED</div>
                   </div>
 
+                  {/* AI Vibe Read */}
+                  <div className="p-3.5 bg-[#EFE9DA] border border-[#141413]/35 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10px] font-mono uppercase tracking-widest text-[#A84735] font-bold flex items-center gap-1">
+                        <Sparkles size={11} />
+                        <span>AI VIBE READ</span>
+                      </span>
+                      <button
+                        type="button"
+                        disabled={isReadingVibe}
+                        onClick={() => handleRunVibeRead(activeMemory)}
+                        className="px-2.5 py-0.5 bg-[#141413] text-[#D9F044] text-[10px] font-mono font-bold hover:bg-[#8E3542] hover:text-white transition-colors cursor-pointer"
+                      >
+                        {isReadingVibe ? 'READING...' : vibeRead ? 'RE-READ' : 'READ VIBE'}
+                      </button>
+                    </div>
+                    {vibeRead && (
+                      <div className="space-y-1 text-xs">
+                        <p className="font-serif italic text-[#141413] leading-snug">
+                          &ldquo;{vibeRead.caption}&rdquo;
+                        </p>
+                        <div className="flex items-center justify-between text-[10px] font-mono text-[#33312B] pt-1">
+                          <span>♪ {vibeRead.musicMood}</span>
+                          <span className="px-1.5 py-0.5 bg-[#141413] text-[#D9F044] font-bold">
+                            {vibeRead.vibeTag}
+                          </span>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
                   {activeMemory.associatedTrack && (
-                    <div className="p-3.5 rounded-2xl bg-white border border-[#DDD4C8] flex items-center justify-between gap-3 shadow-xs">
+                    <div className="p-3.5 bg-white border border-[#141413]/30 flex items-center justify-between gap-3">
                       <div className="flex items-center gap-2.5">
                         <Disc3 size={18} className="text-[#8E3542] animate-spin" />
                         <div>
-                          <div className="text-[10px] font-mono text-[#827870] font-bold">ASSOCIATED TRACK</div>
-                          <div className="text-xs font-bold text-[#181513]">
+                          <div className="text-[10px] font-mono text-[#827C70] font-bold">ASSOCIATED TRACK</div>
+                          <div className="text-xs font-bold text-[#141413]">
                             {activeMemory.associatedTrack}
                           </div>
                         </div>
@@ -1049,7 +1234,7 @@ export const MemoryArchiveSection: React.FC<MemoryArchiveSectionProps> = ({
                       <button
                         type="button"
                         onClick={() => onPlayTrack('bed_peace_vibe')}
-                        className="px-3 py-1.5 rounded-full bg-[#181513] text-[#D9F944] text-xs font-mono font-bold hover:bg-[#8E3542] transition-colors cursor-pointer"
+                        className="px-3 py-1.5 rounded-full bg-[#141413] text-[#D9F044] text-xs font-mono font-bold hover:bg-[#8E3542] transition-colors cursor-pointer"
                       >
                         PLAY
                       </button>
@@ -1057,25 +1242,41 @@ export const MemoryArchiveSection: React.FC<MemoryArchiveSectionProps> = ({
                   )}
 
                   {/* Notes / Comments */}
-                  <div className="space-y-2 pt-2 border-t border-[#DDD4C8]">
-                    <div className="text-[10px] font-mono uppercase tracking-widest text-[#827870] font-bold">
-                      NOTES ({activeMemory.comments?.length || 0})
+                  <div className="space-y-2 pt-2 border-t border-[#141413]/20">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="text-[10px] font-mono uppercase tracking-widest text-[#827C70] font-bold">
+                        NOTES ({activeMemory.comments?.length || 0})
+                      </div>
+                      <button
+                        type="button"
+                        disabled={aiCommentingId === activeMemory.id}
+                        onClick={handleAskBestieToComment}
+                        className="pressable inline-flex items-center gap-1 px-2 py-0.5 bg-[#D9F044] border border-[#141413] font-mono text-[9px] font-bold text-[#141413] uppercase disabled:opacity-50"
+                      >
+                        <Sparkles size={10} />
+                        <span>{aiCommentingId === activeMemory.id ? 'WRITING...' : 'ASK BESTIE TO COMMENT'}</span>
+                      </button>
                     </div>
                     <div className="max-h-32 overflow-y-auto space-y-2 pr-1 text-xs">
                       {activeMemory.comments && activeMemory.comments.length > 0 ? (
                         activeMemory.comments.map((c) => (
                           <div
                             key={c.id}
-                            className="p-2.5 rounded-xl bg-white border border-[#DDD4C8] text-[#4A423D]"
+                            className="p-2.5 bg-white border border-[#141413]/20 text-[#33312B]"
                           >
+                            {c.author && (
+                              <div className="font-mono text-[9px] font-bold text-[#A84735] mb-0.5">
+                                {c.author}
+                              </div>
+                            )}
                             <p>{c.text}</p>
-                            <span className="text-[9px] font-mono text-[#827870]">
+                            <span className="text-[9px] font-mono text-[#827C70]">
                               {c.createdAt}
                             </span>
                           </div>
                         ))
                       ) : (
-                        <div className="text-xs text-[#827870] italic">
+                        <div className="text-xs text-[#827C70] italic">
                           No notes attached yet. Add one below!
                         </div>
                       )}
@@ -1087,13 +1288,13 @@ export const MemoryArchiveSection: React.FC<MemoryArchiveSectionProps> = ({
                         placeholder="Add a sweet note..."
                         value={newCommentText}
                         onChange={(e) => setNewCommentText(e.target.value)}
-                        className="flex-1 px-3 py-2 rounded-xl border border-[#D5C9BE] text-xs bg-white focus:outline-none focus:border-[#8E3542]"
+                        className="flex-1 px-3 py-2 border border-[#141413]/35 text-xs bg-white focus:outline-none focus:border-[#8E3542]"
                         onKeyDown={(e) => e.key === 'Enter' && handleAddComment()}
                       />
                       <button
                         type="button"
                         onClick={handleAddComment}
-                        className="px-4 py-2 rounded-xl bg-[#181513] text-white text-xs font-mono font-bold hover:bg-[#8E3542] transition-colors cursor-pointer"
+                        className="px-4 py-2 bg-[#141413] text-white text-xs font-mono font-bold hover:bg-[#8E3542] pressable cursor-pointer"
                       >
                         Post
                       </button>
@@ -1155,9 +1356,9 @@ export const MemoryArchiveSection: React.FC<MemoryArchiveSectionProps> = ({
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="max-w-lg w-full bg-[#FAF7F2] rounded-3xl border border-[#D5C9BE] shadow-2xl p-6 sm:p-8 space-y-6 text-[#181513]"
+              className="max-w-lg w-full bg-[#FAF7F2] border-2 border-[#141413] shadow-2xl p-6 sm:p-8 space-y-6 text-[#141413] dialog-enter"
             >
-              <div className="flex items-center justify-between border-b border-[#DDD4C8] pb-4">
+              <div className="flex items-center justify-between border-b border-[#141413]/25 pb-4">
                 <div>
                   <div className="text-[10px] font-mono uppercase tracking-widest text-[#8E3542] font-bold">
                     CONTRIBUTE TO THE ARCHIVE
@@ -1167,7 +1368,7 @@ export const MemoryArchiveSection: React.FC<MemoryArchiveSectionProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsAddModalOpen(false)}
-                  className="p-1.5 rounded-full text-[#827870] hover:text-[#181513] hover:bg-black/5 cursor-pointer"
+                  className="p-2 border border-[#141413]/20 text-[#827C70] hover:text-[#141413] cursor-pointer"
                 >
                   <X size={18} />
                 </button>
@@ -1175,35 +1376,63 @@ export const MemoryArchiveSection: React.FC<MemoryArchiveSectionProps> = ({
 
               <form onSubmit={handleCreateMemory} className="space-y-4 text-xs font-mono">
                 <div className="space-y-1">
-                  <label className="text-[#827870] uppercase text-[10px] font-bold">Title</label>
+                  <label className="text-[#827C70] uppercase text-[10px] font-bold">Title</label>
                   <input
                     type="text"
                     required
                     placeholder="e.g. Rainy Night Burger Sprint"
                     value={newTitle}
                     onChange={(e) => setNewTitle(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-xl border border-[#D5C9BE] bg-white text-xs focus:outline-none focus:border-[#8E3542]"
+                    className="w-full px-3 py-2.5 border border-[#141413]/35 bg-white text-xs focus:outline-none focus:border-[#8E3542]"
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-[#827870] uppercase text-[10px] font-bold">The Story</label>
+                  <div className="flex items-center justify-between">
+                    <label className="text-[#827C70] uppercase text-[10px] font-bold">The Story</label>
+                    <button
+                      type="button"
+                      disabled={isGeneratingStory || !newTitle.trim()}
+                      onClick={async () => {
+                        if (!newTitle.trim()) return;
+                        setIsGeneratingStory(true);
+                        try {
+                          const r = await fetch('/api/memories/generate-story', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                              title: newTitle,
+                              category: newCategory,
+                              date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+                            }),
+                          });
+                          const data = await r.json();
+                          if (data?.caption) setNewStory(data.caption);
+                        } catch {}
+                        setIsGeneratingStory(false);
+                      }}
+                      className="flex items-center gap-1 px-2.5 py-1 bg-[#D9F044] text-[#141413] border border-[#141413] text-[10px] font-mono font-bold hover:bg-white disabled:opacity-40 pressable cursor-pointer"
+                    >
+                      <Sparkles size={10} />
+                      <span>{isGeneratingStory ? 'WRITING...' : 'AI CAPTION'}</span>
+                    </button>
+                  </div>
                   <textarea
                     rows={3}
-                    placeholder="Describe what happened, what was playing, why it was iconic..."
+                    placeholder="Describe what happened, what was playing..."
                     value={newStory}
                     onChange={(e) => setNewStory(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-xl border border-[#D5C9BE] bg-white text-xs focus:outline-none focus:border-[#8E3542]"
+                    className="w-full px-3 py-2.5 border border-[#141413]/35 bg-white text-xs focus:outline-none focus:border-[#8E3542]"
                   />
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1">
-                    <label className="text-[#827870] uppercase text-[10px] font-bold">Author</label>
+                    <label className="text-[#827C70] uppercase text-[10px] font-bold">Author</label>
                     <select
                       value={newAuthor}
                       onChange={(e) => setNewAuthor(e.target.value as any)}
-                      className="w-full px-3 py-2.5 rounded-xl border border-[#D5C9BE] bg-white text-xs focus:outline-none"
+                      className="w-full px-3 py-2.5 border border-[#141413]/35 bg-white text-xs focus:outline-none"
                     >
                       <option value="Both">Both</option>
                       <option value="Mr. Slappy">Mr. Slappy</option>
@@ -1212,11 +1441,11 @@ export const MemoryArchiveSection: React.FC<MemoryArchiveSectionProps> = ({
                   </div>
 
                   <div className="space-y-1">
-                    <label className="text-[#827870] uppercase text-[10px] font-bold">Category</label>
+                    <label className="text-[#827C70] uppercase text-[10px] font-bold">Category</label>
                     <select
                       value={newCategory}
                       onChange={(e) => setNewCategory(e.target.value as any)}
-                      className="w-full px-3 py-2.5 rounded-xl border border-[#D5C9BE] bg-white text-xs focus:outline-none"
+                      className="w-full px-3 py-2.5 border border-[#141413]/35 bg-white text-xs focus:outline-none"
                     >
                       <option value="milestone">Milestone</option>
                       <option value="late_night">Late Night</option>
@@ -1227,23 +1456,51 @@ export const MemoryArchiveSection: React.FC<MemoryArchiveSectionProps> = ({
                   </div>
                 </div>
 
-                <div className="space-y-1">
-                  <label className="text-[#827870] uppercase text-[10px] font-bold">Photo Image URL</label>
+                <div className="space-y-1.5">
+                  <label className="text-[#827C70] uppercase text-[10px] font-bold">Photo</label>
                   <input
                     type="text"
-                    placeholder="Paste image URL (or leave blank for couple preset)"
+                    placeholder="Image URL"
                     value={newImageUrl}
                     onChange={(e) => setNewImageUrl(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-xl border border-[#D5C9BE] bg-white text-xs focus:outline-none focus:border-[#8E3542]"
+                    className="w-full px-3 py-2 border border-[#141413]/35 bg-white text-xs focus:outline-none focus:border-[#8E3542]"
                   />
+                  <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 pt-1">
+                    {[
+                      { id: 'bouquet', label: 'Bouquet', url: OUR_PHOTOS.flowersSmile },
+                      { id: 'roses', label: 'Roses', url: OUR_PHOTOS.flowersPortrait },
+                      { id: 'delivery', label: 'Delivery', url: OUR_PHOTOS.flowersGive },
+                      { id: 'embrace', label: 'Embrace', url: OUR_PHOTOS.flowersEmbrace },
+                      { id: 'portrait', label: 'Portrait', url: OUR_PHOTOS.mrsPortrait },
+                      { id: 'classic', label: 'Slappys', url: OUR_PHOTOS.photo03 },
+                    ].map((pst) => (
+                      <button
+                        key={pst.id}
+                        type="button"
+                        onClick={() => setNewImageUrl(pst.url)}
+                        className={`p-1.5 border text-left pressable cursor-pointer ${
+                          newImageUrl === pst.url
+                            ? 'border-[#8E3542] bg-[#8E3542]/10 ring-1 ring-[#8E3542]'
+                            : 'border-[#141413]/25 bg-white hover:bg-[#FAF7F2]'
+                        }`}
+                      >
+                        <div className="aspect-square w-full overflow-hidden bg-black/10 mb-1">
+                          <img src={pst.url} alt={pst.label} className="w-full h-full object-cover" />
+                        </div>
+                        <div className="text-[9px] font-mono font-bold truncate text-[#141413]">
+                          {pst.label}
+                        </div>
+                      </button>
+                    ))}
+                  </div>
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-[#827870] uppercase text-[10px] font-bold">Associated Soundtrack</label>
+                  <label className="text-[#827C70] uppercase text-[10px] font-bold">Associated Soundtrack</label>
                   <select
                     value={newTrack}
                     onChange={(e) => setNewTrack(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-xl border border-[#D5C9BE] bg-white text-xs focus:outline-none"
+                    className="w-full px-3 py-2.5 border border-[#141413]/35 bg-white text-xs focus:outline-none"
                   >
                     {PLAYLIST.map((t) => (
                       <option key={t.id} value={t.id}>
@@ -1253,17 +1510,17 @@ export const MemoryArchiveSection: React.FC<MemoryArchiveSectionProps> = ({
                   </select>
                 </div>
 
-                <div className="pt-4 flex items-center justify-end gap-3 border-t border-[#DDD4C8]">
+                <div className="pt-4 flex items-center justify-end gap-3 border-t border-[#141413]/25">
                   <button
                     type="button"
                     onClick={() => setIsAddModalOpen(false)}
-                    className="px-4 py-2 rounded-xl border border-[#D5C9BE] hover:bg-white text-xs font-mono font-bold cursor-pointer"
+                    className="px-4 py-2 border border-[#141413]/30 hover:bg-white text-xs font-mono font-bold cursor-pointer pressable"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="px-5 py-2.5 rounded-xl bg-[#181513] hover:bg-[#8E3542] text-white text-xs font-mono font-bold transition-colors cursor-pointer shadow-md"
+                    className="px-5 py-2.5 bg-[#141413] hover:bg-[#8E3542] text-white text-xs font-mono font-bold pressable cursor-pointer"
                   >
                     Save Memory
                   </button>
