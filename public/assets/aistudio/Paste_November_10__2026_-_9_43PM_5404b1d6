@@ -1,0 +1,1625 @@
+# Senior developer review: Mr. & Mrs. Slappy's Universe
+
+My biggest observation is this: you have started building a 3D room, but you haven't yet designed the experience that happens inside the room.
+
+That's where I think we need to concentrate.
+
+Your project shouldn't feel like a virtual bedroom where someone clicks a fridge, clicks a bed, and clicks a music player. It should feel like a little world with its own activities, personality, unexpected events, humour, and memories.
+
+I'd keep the name MR. & MRS. SLAPPY'S UNIVERSE. It has character. It sounds like a place where something ridiculous could happen.
+
+I reviewed both screenshots and the complete `PetCharacter` class you pasted. Here's my assessment.
+
+## 1. Review of the current room
+
+
+
+Prototype stage
+
+&#x20;Based on the supplied screenshot, not a live repository inspection.
+
+
+
+### What's already working
+
+- You're using an actual Three.js environment rather than pretending a static picture is interactive.
+- The room has recognizable interaction zones: bedroom, DJ corner, television, fridge and furniture.
+- You've introduced a room mood, music controls and a way to return to the overview.
+- The pet already has procedural animation instead of being a static mesh.
+- The interface has a recognizable dark, futuristic visual identity.
+
+That's a reasonable foundation.
+
+### What's holding it back
+
+[Low Poly Sci-Fi Cyberpunk Interiors](https://images.openai.com/static-rsc-4/Njh_r7D6xzblWPaGI1eSTB40JC919jM5bsrsjg5WC7A6XBrRC0A0joQSnbUAihjrhu7Ycys9V4t39uOo8gkMGbjYTgmv2scPRtmBAsNncMCvme0KRusfb3sltJe0vlUv_kds872Cq5xHjLlY3KcOzsmQ8sytnzdgrKK9TtC8qcY?purpose=inline)
+
+A. The room feels empty
+
+There's a lot of unused grey floor. The objects look like separate models placed inside a room rather than a designed living space.
+
+Add a large central rug, coffee table, scattered cushions, plants, wall shelves, posters, floor lighting, headphones, snack containers, controllers, and personal belongings.
+
+[Illuminating Spaces: 10 Stunning Neon-Lit Living Room Designs For The Modern Home](https://images.openai.com/static-rsc-4/9kdwcAlZD7P-iSZ6Gvfm9emWrr58OKB58Wr-aIECA_2bfPfiHb3DVm0OhW-PmJcoV6mVJBcdiisgMXzAkKDLWtf6FnjTNTnX_WTuDF0GRejLorVchrDH-zCxJZ8se-MXT_pHAz1UIURafl_cwY0hY-iXFcn0Zh5Zy6xsI1A7Psk?purpose=inline)
+
+B. Lighting has no real atmosphere yet
+
+Your floor, walls and furniture don't have enough visual separation. Build a hierarchy of warm practical lights, purple ambient light, cyan accent lights and localized glowing objects.
+
+Use light to direct attention, not simply illuminate everything equally.
+
+[Anime Gaming Rooms](https://images.openai.com/static-rsc-4/gmtGhDFn5WrIAJRbn9QtBFdlfL0lFQAEZOW8mtaDrfRxHbN0nD_CIJrYYibLCbl6XYqP3KYFT2eN7g-mt2yfSEwqPoYx3zmOqiFI-dHwwT7XdqUTs8fvcdm0io4gOQ_U7aBFXqC0gghJJpt1bH1BxPunQZcIiaT1HRTkJlcNBoo?purpose=inline)
+
+C. The room doesn't tell a story
+
+It needs evidence that two real people live there. A forgotten pizza box, two different mugs, a jacket on the chair, photographs, a blanket, a controller, a record collection, and silly decorations can do more for its personality than another expensive 3D model.
+
+[Perplexity AI Review: A Game-Changing Search Engine | AI Toolbelt](https://images.openai.com/static-rsc-4/9OkShWHmFmGQCMBM4miap0j24otA73tYv6p07PrzpliaO2Wox7EYTM_Kn-jPtfK16h5uvIrro0bsP09UrmH8sSX-4qmTKe1xwRjQNGSVosQE__81lmA1hujlGcaPQnhGBj2H6TQzeuoktFV0DSxGnqvzp2WSehFcpZvVb60gjRU?purpose=inline)
+
+D. The pet is visually too small and mechanical
+
+Its location and scale make it easy to overlook. It needs a recognizable silhouette, readable expressions, a distinct personality, and a proper place in the room.
+
+It should be one of the first things people notice.
+
+### My proposed room layout
+
+I wouldn't just keep adding objects wherever there is empty space. Give each section a purpose.
+
+[Neon Cyberpunk Isometric Apartment Interior - ChatbotsPlace](https://images.openai.com/static-rsc-4/VvPD_CywE0pgSCWtCkvEpQe-GtzJIFAggSSh-L3Vb-WVaCABL2GU3SkvbbR3CmWsxYDTdZ2HIuiDgzM1gsoHDTu0Nuh8DGs-JYrl-Z6WO4WnVLVvREfjrG9TvoFRSfvuSW8B9gy2OFpd6kmhGRbSL8xZbV_bsH7PH_mK78-tI24?purpose=inline)
+
+[chatbotsplace.com](https://chatbotsplace.com/gallery/image/neon-cyberpunk-isometric-apartment-interior?utm_source=chatgpt.com)
+
+| Zone                 | Purpose                                      |
+| -------------------- | -------------------------------------------- |
+| Entertainment corner | DJ booth, TV, speakers and playlists         |
+| Chill lounge         | Couch, coffee table, games and conversations |
+| Bedroom              | Rest, letters and intimate experiences       |
+| Kitchen corner       | Fridge, snacks and random challenges         |
+| Pet territory        | Toys, pet bed and interactions               |
+| Wall of memories     | Photos, videos, quotes and milestones        |
+| Balcony              | Late-night conversations and ambient music   |
+
+The room should have a natural visual flow. The lounge is the central focal point. The pet should have a visible home within that area, and the other zones should be clearly distinguishable.
+
+# 2. The most important design change: every object needs a personality
+
+This is where I'd make the project creative.
+
+I would introduce three interaction levels.
+
+Level 1
+
+Micro-interactions
+
+Actions lasting one to five seconds. They make the world feel alive without requiring a full activity.
+
+Examples: turn a lamp on, make the pet jump, open the fridge, hit a DJ button, throw a cushion.
+
+Level 2
+
+Playable interactions
+
+Actual activities lasting approximately 30 seconds to five minutes.
+
+Examples: pool, dance battles, music guessing, truth or dare, pet games and memory quizzes.
+
+Level 3
+
+Persistent experiences
+
+Things that change, develop or accumulate over multiple visits.
+
+Examples: pet personality, unlocked decorations, relationship museum, shared achievements, time capsules.
+
+This is important because not every clickable object should open a modal. Some objects should react physically, others should launch games, and others should reveal stories.
+
+## 3. Object-by-object interaction ideas
+
+Here is how I'd turn your existing objects into an actual experience.
+
+[Cyber Fridge with props - 3D model by DeonSam \[5d31e45\] - Sketchfab](https://images.openai.com/static-rsc-4/Jn8tukAQT340gK6GI-D2sQprKsvJ99cOyZrNb8m70OKfphP1hkKdh-JG6EMn5hfoSkEPPNyVNENYEFBW2PQ-lGTgAcbxJj6TbVZ3Q7d_76x_Oj18sCUd5kvmUbV_7PwfoqwvF574GmHcHxe_p54pgpW9PvdwCJwhtN1Y0-Ynz58?purpose=inline)
+
+01\. The fridge — Midnight Kitchen
+
+Clicking the fridge should animate its door open, reveal its contents, and illuminate the area.
+
+Possible interactions:
+
+- Midnight snack roulette.
+- Pick a snack for yourself or your girl.
+- The pet steals something.
+- Generate a random food challenge.
+- Add your favourite shared snacks.
+
+Special interaction: the fridge occasionally displays a ridiculous message from the pet.
+
+[Concrete Echo – The raw, reverberating sound of a beat in an empty, industrial space. - HattLab: Song Lyrics, Music Videos & Concerts](https://images.openai.com/static-rsc-4/ugkJhgk-jYlMIU8xJwDh1D4V5u1t2Rp2LOUIbJvy-GsoPLU_JAnn15_Xm8GQc569d-UlcYFaEeAW-a5M7eWTZm9ZnM5_bCOr8gm6ZI-D1Yg-e4pb3e8CBE0rLhacB-TE_6mN-oljj846rIpgnPL-BvgTU747d-HVoJwBFycCMT4?purpose=inline)
+
+02\. DJ decks — The Sound Lab
+
+This should be one of the richest interactions in the whole room.
+
+- Two virtual turntables.
+- Four configurable beat pads.
+- Playlist selection.
+- Crossfader and volume controls.
+- Shared queue.
+- Music mood selection.
+- DJ handover challenge.
+
+Make the pet a terrible but overly confident DJ.
+
+Special interaction: activate a music battle and take turns selecting songs. You can vote on who chose the better track.
+
+[Nano Banana prompt: cute isometric cyberpunk bedroom, cut...](https://images.openai.com/static-rsc-4/6k3QdU6Lv_3_bCEuLLViDMQjNqK4bO4qtLkGz36bkJms1xCik9S_jqqaobXCDMYzmJMx7hYRRsKngvOjCyA7TvjNB3Azo6PdNzUs1ZUFrOy2gFLfw8yLAMZTf6iMx_v1EYrVREUF2Go42GzxpOGFHqhBCT_ltGU-erQcL4IxljM?purpose=inline)
+
+03\. The bed — Bed Peace Sanctuary
+
+This should represent a completely different mood.
+
+- Activate late-night mode.
+- Open private letters.
+- Read open-when messages.
+- Play ambient sounds.
+- Activate a cinematic goodnight sequence.
+- Put the pet to sleep beside the bed.
+
+Special interaction: a hidden drawer contains secret messages and relationship memories.
+
+[3D Isometric Cyberpunk Rooms Midjourney Prompt | PromptBase](https://images.openai.com/static-rsc-4/Yui0hqfDE5ualTBVJRMXRosxbJHylElrYaiAU9wBhgL2Y0zTRzuTvwn2P_Xjur8qdmakN73_hmEBGwZ4RUShVK8CosAUwEuV_IszoC2W1stb7xIbobhUIoY3yz7hHd3K_8k8QLbE0CEjC4FB63bViceP8Ftgdemppi9GZjizTho?purpose=inline)
+
+04\. The TV — Memory Cinema
+
+Turn the television into a shared media and memory centre.
+
+- Display your uploaded pictures.
+- Play personal video memories.
+- Create photo slideshows.
+- Browse shared watchlists.
+- Display music visualizers.
+- Launch a memory quiz.
+
+Special interaction: select an old memory and the TV plays its associated photos, messages and soundtrack.
+
+[Cyberpunk Condo Living Room | Daz 3D](https://images.openai.com/static-rsc-4/88zk3mWB4c8uxQUnfQuY6NNXl6hbeQ0kd5xHnNPrtbWBbrY3djQwzo7rv9afR9OEAmKon0jGhFCSoozh0U71QQ-5VBLfuca-dApTJQgBFqWAdUlqB_hAKQv3qnXtgMN32BWnPBPAmqAbyostWl0azn48eUHqn-HyFyVm3IuMREg?purpose=inline)
+
+05\. The couch — The Nonsense Zone
+
+This should be the main social area.
+
+- Truth or dare.
+- Random questions.
+- Dumb debates.
+- Roast battle.
+- Who knows whom better?
+- Shared activity roulette.
+- Just sit and play music.
+
+Special interaction: the pet jumps onto the couch and randomly starts a conversation.
+
+[arcade game prompts - text to image generation prompts for Stable Diffusion, Midjourney and Dall-E](https://images.openai.com/static-rsc-4/De6O8EHCFfWnRioDaeRsWumIgUWiC751ArM7bDa0fGI4oNNaXSAm8iGrjUDl6Aew89cqhKXcI9_anTe62tV9wbjoOrhr-w208snrHUgDvAw9YlR-2T9XphfIv6Hp6ILwV9vOjUtQV7wL0a8pySv5kdE-huZxe_OpFg9RwsX8o5o?purpose=inline)
+
+06\. Arcade machine — Slappy Arcade
+
+A collection of mini-games, with your shared high scores.
+
+- Reaction speed challenge.
+- Memory card matching.
+- Couple trivia.
+- Guess the song.
+- Pet racing.
+- Random button-mashing challenges.
+
+Special interaction: the pet has its own arcade score and occasionally cheats.
+
+[Nightlife architecture furniture building | Premium Photo Illustration - rawpixel](https://images.openai.com/static-rsc-4/5pP9XUoNloiO-CsSRDFNRUOY51AiqWxHZV6SeVSyci09zO9byi51CZCxCDvmBsY78aPeHemZHRmx8oYOXHENfobV4dFB2WY848cUfbtSrF_eRERt2bdn6qE1LWnzPyJij0o7jgF0ocrn6YKyUAXxxJAmoPm4qUTXs7U6Z5DPAh4?purpose=inline)
+
+07\. Windows and balcony — The 2 AM Dimension
+
+- Activate a city-night soundscape.
+- Record a voice note.
+- Open a late-night conversation prompt.
+- Watch animated city lights.
+- Display a shared travel map.
+- Open your bucket list.
+
+Special interaction: sit in the virtual balcony scene and let the pet occasionally interrupt your deep conversations with nonsense.
+
+[Explore New Game Recommendations for Couples in 2026 : LevelUpTalk](https://images.openai.com/static-rsc-4/TnRoJGZQZq9Yarpudm85QZjbqAvCnVlJvg_0DjgfHYwe2WYEb2mEvAPc7gSB5R8UtenbC1E4NnXx_VjjOR8zLTsESnkj5LEr4XAJI4BHs8K1nKq3Xl_aVoqt9cyrzMisViHD6hko548FjcXYuI3HQdBdvk2iaueQdXYcjT8_5Pk?purpose=inline)
+
+08\. Coffee table — The Randomizer
+
+Put a small collection of interactive items here.
+
+- Dice.
+- Truth or dare cards.
+- Random challenge cards.
+- Photo camera.
+- Shared snack selection.
+- A small remote control for world effects.
+
+Special interaction: pick a mystery card and let the pet announce the challenge.
+
+### Additional objects I'd introduce
+
+The existing room can become much more memorable with a few deliberately selected additions.
+
+| Object          | Unexpected purpose                |
+| --------------- | --------------------------------- |
+| Mirror          | Take an in-game couple selfie     |
+| Bookshelf       | Inside-joke archive               |
+| Trophy shelf    | Hall of fame and achievements     |
+| Plant pots      | Pet hide-and-seek                 |
+| Wall clock      | Unlock date-specific memories     |
+| Door            | Access other dimensions           |
+| Rug             | Dance floor and rhythm challenges |
+| Pet toy basket  | Fetch and training                |
+| Vending machine | Random events and date ideas      |
+| Wall poster     | Secret easter egg                 |
+
+I wouldn't make everything interactive immediately. Aim for roughly 8–12 high-quality interactions in the first room, then expand.
+
+# 4. Activities that would make you keep coming back
+
+I have a few ideas that I think are particularly strong.
+
+## Music activities
+
+DJ Wars
+
+You take turns selecting tracks. The other person votes. Your pet becomes the overdramatic judge.
+
+Guess That Track
+
+Play a short preview from an authorized audio source. Identify the track or artist before your partner.
+
+Vibe Match
+
+Both independently choose a mood. The system compares your choices and creates a combined environment preset.
+
+Our Soundtrack
+
+Attach songs to memories, moods, dates and specific rooms.
+
+## Couple games
+
+The Roast Chamber
+
+An AI-powered roast battle. It uses approved inside jokes and harmless shared memories. You can choose the intensity and exclude sensitive topics.
+
+Who Actually Knows Who?
+
+Both answer the same questions independently. Reveal the answers together and calculate a playful compatibility score.
+
+The Courtroom
+
+A completely ridiculous argument simulator. One partner presents a claim, the other defends themselves, and the pet acts as the judge.
+
+Example: "Who is more likely to start an argument over absolutely nothing?"
+
+Truth or Chaos
+
+Choose between answering a question and completing a silly challenge. Each person can skip any prompt.
+
+Who Said That?
+
+Show an actual saved quote or message, hide the author, and let the other guess who said it.
+
+## Pet activities
+
+This is where I'd make the pet particularly entertaining.
+
+["Object: Floating pet companion   Material: Translucent neon plastic, glowing holographic panels   Shape/Form: Small round body with floating limbs or wings, expressive digital face   Color Scheme: Electric blue, soft pink, white glow, black accent lines   Texture Details: Glossy, shimmering surfaces with light animation zones   Style: Stylized, neon cyberpunk, futuristic pet-like robot   Environment/Use Context: Hovers beside player in a Roblox city or shop   Reference Models: Similar to futuristic Paimon or Neko-style AI pets " - @Ravenによって生成されたMeshy AIの無料3Dモデルをダウンロードしてください。](https://images.openai.com/static-rsc-4/QNCkcsT5k5o6rWqfwI9VtLK4KgW4tErSr3maB_x9OMufnwL3nqL7nVcWMt8I3tlAh2GeM30r45LON2T-ViTafTPRxb0qwbFVSNda1XczUT6vmsCiEfHzShAJOl4dufE34Ocohs14_4ek8ppZiKDuXVgjZdSRkJY8Tz6sdIRts6I?purpose=inline)
+
+[Pixar Style Character Art  ChatGPT Image Prompt | PromptBase](https://images.openai.com/static-rsc-4/1p2q7PVG3C1U_dHbRtXcOLa52UXMpAscF9BVmaJFl_I4THLW93nu8ML_Ek4HaHRdvucQ52KK0_Jki-Wh7K2RNV_0IPFcZEmo6GnO9WbNy810SJLpf9a68410gjdRDtGvAxpLb2Ifkjk93ijZWcXYqY0Mgb61Lv9zYiwPQkttRaQ?purpose=inline)
+
+[ropet™ KAMOMO——Your Best AI pet](https://images.openai.com/static-rsc-4/4b9g_1mZM26caWsQnkj3wjItXAPgeoQjHkM9xYW-tuL0Vkso1YJgDAYQPs4knyChz5hVr17J9yNiw-g-A2pU8v76WQ9SNfsG4gPoqbwGnLtT4VC_ZYf3dWXpLh4_LQVtoN3d1hhH8JVwiZs-R_SFsOvzG-0XHZODesev5WBzZ0k?purpose=inline)
+
+13
+
+| Activity       | What happens                              |
+| -------------- | ----------------------------------------- |
+| Fetch          | Throw a virtual toy; the pet retrieves it |
+| Hide and seek  | Pet hides behind furniture                |
+| Dance with us  | Pet joins party mode                      |
+| Pet training   | Teach it funny phrases or gestures        |
+| Fashion show   | Change accessories and costumes           |
+| Pet adventures | Send it on small missions                 |
+| Trick show     | Teach it animations                       |
+| Guess the mood | Pet tries to interpret your chosen mood   |
+
+One of my favourite ideas is Pet Gossip.
+
+The pet occasionally walks up to one of you, opens a speech bubble and says something like:
+
+"You know what? I have been observing this household. We have a problem."
+
+Then it reveals a harmless inside joke or initiates a random activity.
+
+Its personality should feel spontaneous without becoming intrusive.
+
+# 5. The room should have different personalities
+
+Your current HUD already has CHILL mode. I would turn that into a much bigger environmental system.
+
+[Apartment Interiors with Neon Lighting](https://images.openai.com/static-rsc-4/j9x_oXs3APh31tq-2QjGz7RL-p5luww1ntAxjAmlMfX_YGFpB17lH7WeFjwmnLoqeVw5piBvrVDa6Te96j3zsDtZySqIpnWOtnnHdqEOhIN4kKVuv5eY6EXOjJpoLyjrzNg3sOtBys9KcMPRtPZvVx9VsuuouKC3sXUhW2JSpuo?purpose=inline)
+
+CHILL — Bed Peace & Vibes
+
+Calm ambient lighting, soft music, slow pet animations, quiet interactions, gentle particles.
+
+[Vibrant House Party Setup with DJ Booth and Colorful Lights](https://images.openai.com/static-rsc-4/Jef1sZLXSg1ho6c3_fwPlLxJjMG3UzCIfXEH5AYD_JHMS5ogxVYSv6NzEENRsK_AJs-HDsbtfBz1wKyQ7_Yx2I0izvbj5dVMqhtLFvWK_NAIsajKZCmqMdLBUNGwrWBEe8UawZjGH8LGOuQOAInb1JO_i0OTEXsPZpLOkv89HlE?purpose=inline)
+
+TURN UP — The Party Dimension
+
+Pulsing lights, energetic music, animated speakers, dance floor, confetti and dancing pet.
+
+[Apartment Balcony with a Cyberpunk City View](https://images.openai.com/static-rsc-4/KTHrZpLxXlqXHru401AkckT8ExZUBnSLPWvTC-QQHxR-teGusnR7eIbNC3RBlsUXv8byBaU5xhcmHogpaulcZvm3sEe1Qi_1W6bxhju7H_UwYEdRMcYqNOwa6mCj03MVI1lkXsHSlFs-UirMczxRpPQqhSvB6KNQJuyk3uEWgw4?purpose=inline)
+
+AFTER HOURS — 2 AM
+
+Darkened room, city lights, a quiet soundtrack, balcony conversations, and intimate interactions.
+
+[1336x768 Resolution Fantasy Men 4k Virtual World DIgital Art HD Laptop Wallpaper - Wallpapers Den](https://images.openai.com/static-rsc-4/xcQgD0KJKNtvruffm4gIqZOgY3wllS9TfzwqdI7vd2LAfzfUhBJVUvp2gU4rKDiko6OhGVsXZ39a_3-bMSIVEo7LPLVy-jTIS6frTXmVcfL_Uu9uJp1LIWGF8CxT2alaMV3KhJXIKSME3fm89Q1ZQl2KYxmcZPuMroG_h59EJzc?purpose=inline)
+
+CHAOS — Nobody Is Normal
+
+Gravity glitches, floating props, unusual camera effects, random events and an unpredictable AI pet.
+
+These should be actual world states, not just different color filters.
+
+For example, when changing to TURN UP:
+
+- Room lights transition.
+- Speakers start pulsing.
+- The pet changes to its dancing behavior.
+- DJ equipment lights up.
+- The interaction system enables party challenges.
+- The soundtrack changes to the selected party playlist.
+
+One button should trigger a coordinated set of effects.
+
+# 6. A complete UI redesign
+
+Your present interface is a reasonable starting point, but the two large top panels consume too much of the visible room.
+
+I would make the interface feel like the HUD of a premium indie game.
+
+[Advanced Cyberpunk GUI | GameDev Market](https://images.openai.com/static-rsc-4/N_X6HeHFL-WkOLK7gNOaCDww_l7KZPxcGQIS9yED_1msXQx3YrrzQvpardy88H6JtY1z4vYSNTC1jddDnEu8DmZpM4-oqPFow_WD47xGECUghczjoZCTj8bdE22F13j_2QHEWSkFrOAPgxKpGSqyFPRedI2pio3q47Arvi0AKhA?purpose=inline)
+
+[mail.gamedevmarket.net](https://mail.gamedevmarket.net/asset/advanced-cyberpunk-gui?utm_source=chatgpt.com)
+
+### Proposed layout
+
+∞ SLAPPY'S UNIVERSE
+
+Bed Peace Sanctuary
+
+Both online
+
+CHILL MODE
+
+The room is yours.
+
+Interactive world
+
+3D view
+
+[3D Isometric Luxury Room Diorama Renders ChatGPT Image Prompt | PromptBase](https://images.openai.com/static-rsc-4/ZKAwugKjvsvPzqHYpq3bdbXNGuCo6va7g2KqoBCJTgSQOxpJ4aRpQmXkDk13tkQIFXbYoVFwBPwZZU7eD6IMdP93Pq_2UGi17NK9AhijUfwUtEAHwpQe3lZUUQJxRJhWT45Taly9nAQ33i9FN84wnc0X0xv_tAH1RPx3QoJO_Hc?purpose=inline)
+
+[promptbase.com](https://promptbase.com/prompt/3d-isometric-luxury-room-diorama-renders?utm_source=chatgpt.com)
+
+DJ booth
+
+Midnight kitchen
+
+Pet zone
+
+Bedroom
+
+Your little roommate
+
+Awake
+
+"Are you two going to play something or am I entertaining myself again?"
+
+Pet chat · Mood · Activities
+
+WASD Move · E Interact · ESC Back
+
+Hide HUD
+
+This is a structural UI sketch, not a replacement for the full immersive 3D viewport.
+
+The actual desktop design should keep the room continuously visible underneath this HUD.
+
+### My recommended desktop arrangement
+
+| Position      | Content                                   |
+| ------------- | ----------------------------------------- |
+| Top left      | Small logo + current room/mood            |
+| Top right     | Presence, music and settings              |
+| Bottom left   | Pet avatar and expandable chat            |
+| Bottom center | Contextual interaction instructions       |
+| Right side    | Contextual object panel, only when needed |
+| Bottom right  | Small activity or notification widget     |
+
+### Important interaction states
+
+Every object should have a predictable visual state:
+
+1. Normal — no special effect.
+2. Hovered — subtle glow or outline.
+3. Focused — camera moves towards it.
+4. Selected — interaction prompt becomes visible.
+5. Active — actual animation or interaction takes place.
+6. Completed — a small confirmation or reward appears.
+
+Never display every interaction label simultaneously. That would turn your beautiful room into a field of UI markers.
+
+Use a single contextual prompt:
+
+`E — Interact with DJ booth`
+
+On mobile, show an equally accessible touch button. Make touch targets at least 44 × 44 CSS pixels where practical; WCAG 2.2 specifies a 24 × 24 CSS pixel minimum under its AA target-size criterion, with 44 × 44 as an enhanced criterion.&#x20;
+
+[image](https://www.google.com/s2/favicons?domain=https://www.w3.org\&sz=32)
+
+W3C+1
+
+
+
+# 7. Deep review of your actual PetCharacter code
+
+This is the part where I would stop adding features temporarily and fix the animation foundation.
+
+Your pet is built procedurally using primitive Three.js geometry. I actually like this as a first prototype: it means you already control its anatomy, materials and animations without needing Blender.
+
+However, there are some important bugs and architectural limitations in the class.
+
+## What you've implemented
+
+## PetCharacter capability audit
+
+Procedural body and head
+
+Implemented
+
+Cybernetic ears and halo
+
+Implemented
+
+Glowing heart reactor
+
+Implemented
+
+Idle breathing
+
+Implemented
+
+Expression switching
+
+Implemented
+
+Dance animation
+
+Implemented
+
+Sleeping animation
+
+Implemented
+
+Walking limb animation
+
+Implemented
+
+Floating animation
+
+Implemented
+
+Target-directed locomotion
+
+Missing
+
+Actual random blinking
+
+Missing
+
+Animation transition/reset system
+
+Missing
+
+Pet navigation and object interaction
+
+Missing
+
+Resource disposal lifecycle
+
+Missing
+
+## Critical issue 1: animation states do not reset their transforms
+
+This is the most important problem in your current implementation.
+
+Consider the following:
+
+```
+// Sleeping
+this.body.position.y = 0.4;
+this.headGroup.position.y = 0.8;
+this.headGroup.rotation.set(0.2, 0, 0.15);
+```
+
+You later activate dancing.
+
+But your dancing code doesn't restore those original body and head positions.
+
+The result is that the pet can dance while retaining its sleeping pose offsets.
+
+The same problem affects:
+
+- Paw positions.
+- Head rotations.
+- Group rotations.
+- Body positions.
+- Floating and zoomies transitions.
+
+Your idle animation restores some properties, but not all of them.
+
+Recommended correction: Introduce a formal animation transition system.
+
+Every animation should have:
+
+- An entry function.
+- An update function.
+- An exit/reset function.
+- Defined base transforms.
+- A transition duration.
+
+For a more advanced rigged pet, use Three.js `AnimationMixer` and blend between animation clips.
+
+The state-machine approach makes it easier to reason about transitions and prevent incompatible animation combinations.&#x20;
+
+[image](https://www.google.com/s2/favicons?domain=https://developer.apple.com\&sz=32)
+
+Apple Developer
+
+
+
+## Critical issue 2: your blinking doesn't actually blink
+
+Currently:
+
+```
+if (
+  this.blinkTimer > 4.5 &&
+  this.currentAnimation !== 'sleeping'
+) {
+  this.blinkTimer = 0;
+  this.setExpression('normal');
+}
+```
+
+This simply changes the eye texture to normal.
+
+It doesn't close the eyes and reopen them.
+
+Implement an actual blink sequence:
+
+`Normal → Closing → Closed → Opening → Normal`
+
+Use a short scale or eyelid animation.
+
+Also give the pet occasional expressive reactions:
+
+- Double blink when confused.
+- Star eyes when excited.
+- Half-closed eyes when sleepy.
+- Wide eyes when surprised.
+- Heart-shaped eyes when affectionate.
+
+The expressions are an opportunity to give the pet a recognisable personality.
+
+## Critical issue 3: targetPosition is unused
+
+You have:
+
+```
+public targetPosition: THREE.Vector3 =
+  new THREE.Vector3(0, 0, 0);
+```
+
+But nothing in your `update()` function actually moves the pet towards this position.
+
+Your `walking` state animates the paws, but the pet stays in place.
+
+Your `zoomies` state spins the pet but doesn't make it run around the room.
+
+I'd implement actual target-based movement.
+
+For example:
+
+- Pet starts on its bed.
+- User clicks the DJ booth.
+- Pet walks from its bed to the DJ booth.
+- Pet looks at the decks.
+- Pet performs a dance.
+- Pet returns to its bed after a while.
+
+Use waypoint-based navigation initially. You don't need complicated pathfinding for a single-room prototype.
+
+## Critical issue 4: potential GPU texture leaks
+
+This code deserves special attention:
+
+```
+this.eyeMaterial.map =
+  createPetEyeTexture(expr);
+```
+
+I haven't seen the implementation of `createPetEyeTexture()`, so I can't confirm a leak. However, if it creates a fresh THREE.Texture every time, you're replacing the previous texture without disposing of it.
+
+I'd cache the four expression textures and reuse them.
+
+Also introduce a `dispose()` lifecycle for the pet's owned geometries, materials and textures. Be careful not to dispose shared resources still being used elsewhere.
+
+Three.js explicitly requires unused GPU geometries, materials and textures to be disposed of by the application.&#x20;
+
+[image](https://www.google.com/s2/favicons?domain=https://threejs.org\&sz=32)
+
+threejs.org
+
+
+
+## Critical issue 5: visual identity
+
+Your current character consists of:
+
+- Cylindrical body.
+- Spherical head.
+- Cone ears.
+- Four cylindrical paws.
+- Segmented tail.
+- Halo.
+- Glowing reactor.
+
+It's a decent robotic prototype, but it doesn't yet have a strong mascot silhouette.
+
+I'd experiment with three directions:
+
+[AI-VP/Game - Piapets - The Pet Game | VirtualPetList – Virtual Pets, Sim Games & Online World Forum](https://images.openai.com/static-rsc-4/4Wl0KZWQSh1QzSahbY9EcmA6bcPMS6rwMfuDC-wliAqqvZXFXvgxVxNjOO79y8B6_F3wTZFDKyRQSmMX167lXlWJlbpeiE_xMPuWGy0mhEi1Q_3a7Mm1JUyY2jqT6KIvDa1ZeE6cuypTfx909xh9u1GSxvAkqbJckGpuo9JZ6iI?purpose=inline)
+
+The Gremlin
+
+Mischievous, fluffy and expressive.
+
+[robocat - Free AI Image Generation Models | SeaArt](https://images.openai.com/static-rsc-4/_3ELmQSWGeN4gxHVUT13hTIa8-OF6fRONBveNLwQZwNHL5xpvQkU1KL-Ub8hjXfBbWGqp1gV4xhMfTRL9Up5pxPZC34Lc9wPxvoseMe8zSQbgHom_ai0qmFkMjb0k-ZZrSEEz14oL6p6B2DWnRWbekEeMht_amst2Fg7r-nP7S0?purpose=inline)
+
+The Cyber Buddy
+
+Keeps your existing robotic identity.
+
+[Sandyrauhl (@SandyrauhlYT) on X](https://images.openai.com/static-rsc-4/DhJf5pdt6KigsBqPzNCQS7Bn8xbccitBVRANgOpoG7tRZWrAUxQkrRe4BT-KT1V-w4FFRhJ6MVq-PnAhPLYCl8a-6XTZsjjTlF8aftYA3WKgwhcIzwFgR2rORuWzKCqKU6yQUdtxrXmXGLn83hLwqwerNbhxHUkbUavJ5y6xk4o?purpose=inline)
+
+The Chaos Creature
+
+A strange hybrid with a distinctive personality.
+
+My vote is a mixture of the Gremlin and Cyber Buddy. A little fluffy creature with cybernetic accessories, a glowing heart core, expressive digital eyes, headphones and a mischievous face.
+
+You can still use your current `PetCharacter` as the fallback while sourcing a better model.
+
+### Pet features I would add
+
+- Head tracking: the pet looks towards the user-selected object.
+- Attention: its ears react when someone interacts nearby.
+- Approach: walks towards the object being activated.
+- Reactions: expresses surprise, confusion, excitement and boredom.
+- Music response: bounces, dances, head-bobs and changes expression.
+- Object awareness: recognizes the fridge, bed, TV and music area.
+- Autonomous activities: occasionally plays with its toys or wanders.
+- Social greeting: different greetings when one or both partners enter.
+- Sleep routine: settles in its own bed when the room enters late-night mode.
+- Voice reaction: mouth or face animation synchronized with speech.
+
+I would also avoid making happiness and affection numerical scores that need to be constantly maintained. Use them as internal personality and behaviour parameters rather than chores that punish you for not visiting.
+
+# 8. The AI architecture I would build around the pet
+
+Your AI pet should have two independent brains:
+
+The game brain handles movement, animation, proximity, mood and routine behaviour.
+
+The LLM brain handles conversation, reasoning, memory retrieval, jokes and contextual decisions.
+
+The game brain should work even when your API is offline.
+
+Here's an example of the intended event flow:
+
+```
+USER CLICKS DJ BOOTH
+        |
+        v
+INTERACTION ENGINE
+        |
+        v
+WORLD EVENT: DJ_ACTIVATED
+        |
+        +-----------------------+
+        |                       |
+        v                       v
+WORLD SYSTEM              PET SYSTEM
+DJ LIGHTS ON              Excitement increases
+MUSIC CONTROLS OPEN       Pet turns toward DJ
+                          Pet walks to booth
+                          Pet starts dancing
+                          |
+                          v
+                      OPTIONAL AI CALL
+                          |
+                          v
+                      "DJ Duti! Watch this!"
+```
+
+The AI doesn't need to control every tiny movement.
+
+I would implement a tool registry with approximately these initial tools:
+
+```
+type PetTool =
+  | "play_animation"
+  | "move_to_object"
+  | "change_expression"
+  | "play_music"
+  | "suggest_activity"
+  | "trigger_party_event"
+  | "retrieve_memory"
+  | "create_memory"
+  | "tell_joke";
+```
+
+Every tool must be validated, and any persistent memory should be stored with appropriate user consent.
+
+# 9. More ambitious ideas: the features I'd love to see
+
+These go beyond normal couples' website features.
+
+[Etive.id - Locations](https://images.openai.com/static-rsc-4/YhTJUGJ-GVgIJpxO9ZXiq5Y4GFIuPgmz92QY46v-WYLGkQGDhLqwoEbCW-YtE5a1uORYn240RQnzvA0la__kixy0q1zjRiZVDwZmni6NdcQOtJl3cWF1WVWAWZqXykXr1uQcTeR_qBlue3iiok_mR68uu2rVsFd2Naey20CEZLI?purpose=inline)
+
+The Evidence Wall
+
+A hilarious museum of your relationship. Display funny screenshots, iconic quotes, embarrassing pictures, arguments, memorable nights and your most ridiculous moments.
+
+The AI pet becomes the museum curator.
+
+[Enter Otherside](https://images.openai.com/static-rsc-4/fapTEdkrPQYbxiN4ti7pj32UAlQ_bthDWehouPi2Omn3QshD0H1W75lK8EvcQtrGPGAQMxsLSWMoRD_-IAc_JKCtqtCh8gpedd3TwaUCnAZxiwhgoT-_sLTLBo0DHwrw-gakv1OJ_Y-tYqb-qRdiRCIrx2fV5kk9E30kaTR8XCE?purpose=inline)
+
+The Forbidden Door
+
+A mysterious door that appears randomly. It leads to a special room containing a secret game, unusual environment, hidden object, or personalized AI experience.
+
+[Dioramas Of Different Places In Globes Midjourney Prompt | PromptBase](https://images.openai.com/static-rsc-4/DbDK6CGM4cSIGfxpkrFQ7Vy1_6f3dc_UWJMm6tZBW0Dr2SuUSOIqgwfOHZtSjKPCeHfCOb8_RxKTj7dp0HaUdb97bfR4pQZ6IwnFZUP7ZTp4WKiEwlglkF1tLkFOT2jRyRaM7oZk04fijewa4N71nPe0BGdIwpW2Sb0l4qvj7eQ?purpose=inline)
+
+The World Builder
+
+Your room expands into a miniature city. Unlock a rooftop, beach house, arcade, nightclub and garden as you add experiences to your universe.
+
+[Play Lovers in a Dangerous Spacetime | Amazon Luna - No Download Required](https://images.openai.com/static-rsc-4/ztAXWF03D9jXOaBm3HThLQVasAOPNNJbMQbII28f6PNaVbKNEftEGvx7sYA_IqsGvW3EpYDZXA1oVqdz_UhI7_j0xViJAYhkygxXY9omdaj3ScOoX9CVdw4pd7Xq-Imjz4TsGLlDyY0wnjvwLjOsg1ybQ-XkWmuxcrxsy_fw5ws?purpose=inline)
+
+Pet's Secret Life
+
+The pet has adventures when nobody is interacting. On returning, it tells you about a toy it found, a strange dream, or something ridiculous it supposedly witnessed.
+
+Clearly distinguish fictional adventures from actual shared memories.
+
+[Vaporwave Game Room Design Ideas & AI Generator | Fuzana - All-in-One AI Generation Platform](https://images.openai.com/static-rsc-4/TcRyPCkTDNRHHFGATR7qo7mwTsIUcKW35gd9S4JDEgE0dN0r2GZrVlwRWiykg_PpyzXjwxcNZ5KHEFLsSuKxWrqCRLItP47WNbHMCneSd6nAt8oEmT2DmKYzwE_aOf_9peX9BCg3FY2T42CzeTzmn3h0_o-KKjMWgddjIH7xGe4?purpose=inline)
+
+The Hall of Fame
+
+Collect ridiculous achievements like:
+
+- 100 songs played together.
+- Five consecutive arcade wins.
+- Pet successfully trained to dance.
+- Ten secret objects discovered.
+- Most unnecessary argument settled.
+
+# 10. How I would redesign the interaction architecture
+
+Rather than writing separate click handlers for every object, create an interaction registry.
+
+Each object declares what it is, what happens when selected, which camera position to use, and what activity is available.
+
+For example:
+
+```
+interface WorldInteraction {
+  id: string;
+  objectId: string;
+  title: string;
+  description: string;
+  prompt: string;
+
+  cameraTarget?: {
+    position: [number, number, number];
+    lookAt: [number, number, number];
+  };
+
+  availableActions: string[];
+  category: "ambient" | "activity" | "navigation";
+}
+```
+
+Your interaction registry might contain:
+
+```
+const interactions = [
+  {
+    id: "dj-booth",
+    objectId: "dj-booth",
+    title: "The Sound Lab",
+    description: "Make some noise.",
+    prompt: "E — Start mixing",
+    availableActions: [
+      "open-player",
+      "start-dj-battle",
+      "activate-party-mode",
+    ],
+    category: "activity",
+  },
+  {
+    id: "fridge",
+    objectId: "fridge",
+    title: "Midnight Kitchen",
+    description: "What are we eating?",
+    prompt: "E — Open fridge",
+    availableActions: [
+      "open-fridge",
+      "snack-roulette",
+      "random-food-challenge",
+    ],
+    category: "activity",
+  },
+];
+```
+
+This is illustrative; the real implementation should use a centralized action registry instead of arbitrary strings being executed directly.
+
+### A good interaction flow
+
+Object is targeted
+
+Mouse hover, tap or keyboard focus
+
+Interaction feedback
+
+Glow · highlight · tooltip · subtle sound
+
+Camera focuses object
+
+Smooth zoom, focus and transition
+
+Interaction experience
+
+Animation, game, object control or memory
+
+World responds
+
+Pet reaction · sound · saved progress · effects
+
+You can use a typed event bus to communicate between the room, pet, sound system, and activities.
+
+For example:
+
+```
+type WorldEvent =
+  | { type: "PARTY_STARTED" }
+  | { type: "MUSIC_CHANGED"; trackId: string }
+  | { type: "OBJECT_ACTIVATED"; objectId: string }
+  | { type: "MEMORY_OPENED"; memoryId: string }
+  | { type: "PET_INTERACTION"; action: string }
+  | { type: "ENVIRONMENT_CHANGED"; environmentId: string };
+```
+
+One interaction can trigger several coordinated systems without tightly coupling them.
+
+# 11. Implementation priorities
+
+Here is the order I'd actually use. This matters because your biggest risk now is spending weeks adding features to a room whose foundation still needs polish.
+
+P0 — Repair and polish
+
+Highest priority
+
+- Fix pet animation transitions.
+- Implement actual blinking.
+- Implement target-based pet movement.
+- Check texture and material disposal.
+- Improve room lighting and materials.
+- Fix composition and empty floor space.
+- Remove development diagnostics from the production HUD.
+
+P1 — Interaction engine
+
+Next
+
+- Interaction registry.
+- Object highlighting.
+- Camera focusing.
+- Contextual tooltips.
+- Keyboard and mobile interactions.
+- Interactive fridge, DJ booth, TV and bed.
+- Unified environment mood system.
+
+P2 — Actual entertainment
+
+Expansion
+
+- DJ battle.
+- Truth or chaos.
+- Who said that?
+- Memory quiz.
+- Pet fetch.
+- Arcade games.
+- Random date generator.
+
+P3 — Intelligence and persistence
+
+Advanced
+
+- AI pet personality.
+- Memory retrieval.
+- Contextual AI reactions.
+- Pet voice.
+- Shared presence.
+- Room customization.
+- Relationship museum.
+
+## 12. Engineering checks I would insist on
+
+Your project uses Three.js, so don't let Codex introduce expensive React updates for every animation frame.
+
+The React Three Fiber guidance specifically recommends updating animated 3D objects through refs and `useFrame`, using delta time, reusing resources and avoiding unnecessary mounting and unmounting. It also documents on-demand rendering and adaptive performance strategies.&#x20;
+
+[image](https://www.google.com/s2/favicons?domain=https://r3f.docs.pmnd.rs\&sz=32)
+
+React Three Fiber+1
+
+
+
+For your current pet, test every transition:
+
+| From      | To        | Expected result                 |
+| --------- | --------- | ------------------------------- |
+| Idle      | Dancing   | No residual idle pose           |
+| Dancing   | Sleeping  | Properly curls up               |
+| Sleeping  | Walking   | Returns to normal standing pose |
+| Walking   | Floating  | Feet stop moving                |
+| Floating  | Idle      | Returns to ground               |
+| Zoomies   | Sleeping  | Rotation and position reset     |
+| Any state | Any state | No sudden transform jumps       |
+
+Also monitor:
+
+- GPU memory.
+- Draw calls.
+- Geometry count.
+- Texture count.
+- Frame rate.
+- Asset loading time.
+- Input responsiveness.
+
+For the environment, I'd target a comfortable 60 FPS on capable desktop hardware, with adaptive quality on weaker devices rather than making 60 FPS an absolute requirement everywhere.
+
+# 13. The actual Codex assignment
+
+This is the development instruction I'd give your agent now. It deliberately tells it to improve the current implementation instead of starting over or generating another generic 3D room.
+
+# CODEX TASK: TRANSFORM MR. & MRS. SLAPPY'S UNIVERSE INTO A LIVING INTERACTIVE 3D EXPERIENCE
+
+## ROLE
+
+Act as a senior creative director, gameplay systems engineer, Three.js developer, interaction designer, and full-stack architect.
+
+You are improving an existing project. This is NOT a greenfield project.
+
+Do not replace the existing implementation without first understanding it.
+
+The current environment uses Three.js and contains a loft, bedroom, fridge, DJ setup, television, furniture, an existing HUD and a procedural PetCharacter class.
+
+The objective is to transform this prototype into a visually rich, interactive, entertaining and personalized 3D couple's universe.
+
+## 1. CREATIVE DIRECTION
+
+The experience should feel like:
+
+- A personalized indie video game.
+- A futuristic couple's apartment.
+- A private underground music lounge.
+- A playful arcade.
+- A chaotic social hangout.
+- A living AI companion's home.
+
+The characters are two people who enjoy music, parties, jokes, relaxing, smoking, spontaneous activities and spending time together.
+
+Avoid stereotypical wedding and Valentine's Day website aesthetics.
+
+Use a sophisticated neon-lounge visual identity:
+
+- Deep purple.
+- Magenta.
+- Electric blue.
+- Warm amber.
+- Dark cinematic materials.
+- Ambient lighting.
+- Distinctive environmental props.
+- Personal photographs and decorations.
+
+The room needs to feel inhabited.
+
+## 2. FIRST: AUDIT THE EXISTING PROJECT
+
+Before implementation:
+
+1. Inspect the existing room construction.
+2. Locate the PetCharacter class and all related materials.
+3. Identify the animation update loop.
+4. Locate camera controls and interaction handlers.
+5. Identify the current HUD and music implementation.
+6. Check existing libraries.
+7. Identify current errors and warnings.
+8. Establish how room state is stored.
+9. Identify reusable assets and models.
+
+Produce a short technical assessment before modifying code.
+
+Do not remove functional existing functionality.
+
+## 3. IMPROVE THE ROOM
+
+Maintain the existing room but improve its composition, realism and personality.
+
+Introduce meaningful environment zones.
+
+### Entertainment area
+
+- DJ decks.
+- Speakers.
+- TV.
+- Gaming console.
+- Headphones.
+- Record collection.
+- Music-reactive lights.
+
+### Lounge
+
+- Large sectional sofa.
+- Coffee table.
+- Rugs.
+- Cushions.
+- Snack containers.
+- Gaming controllers.
+- Personal decorations.
+- Interactive objects.
+
+### Bedroom
+
+- Bed.
+- Bedside tables.
+- Ambient lighting.
+- Wall art.
+- Hidden drawers.
+- Letters and memories.
+
+### Kitchen corner
+
+- Interactive fridge.
+- Snack containers.
+- Vending machine.
+- Random challenge generator.
+
+### Pet territory
+
+- Pet bed.
+- Toys.
+- Food bowl.
+- Decorative accessories.
+- Interactive play objects.
+
+### Memory area
+
+- Framed photographs.
+- Digital screens.
+- Relationship timeline.
+- Personal quotes.
+- Collectible objects.
+
+### Environmental detail
+
+Use secondary props to eliminate the feeling of an empty game map.
+
+Examples:
+
+- Plants.
+- Floor lamps.
+- Wall posters.
+- Personal belongings.
+- Shoes.
+- Blankets.
+- Cups.
+- Unfinished pizza boxes.
+- Books.
+- Posters.
+- Ambient decorations.
+
+Avoid excessive clutter.
+
+Create meaningful visual composition and lighting hierarchy.
+
+## 4. COMPLETE THE PET ANIMATION SYSTEM
+
+Review the supplied PetCharacter implementation carefully.
+
+Fix these known problems:
+
+- Animation transitions retain old transforms.
+- Blinking does not actually close and reopen the eyes.
+- targetPosition is declared but unused.
+- Walking animates the paws without translating the pet.
+- Zoomies rotate the pet in place instead of moving it around the room.
+- Animation states do not have a consistent reset mechanism.
+- Expression texture replacement may leak GPU textures if createPetEyeTexture returns new textures.
+- No explicit disposal lifecycle is provided.
+
+Implement a type-safe animation system.
+
+Suggested states:
+
+- idle
+- curious
+- happy
+- laughing
+- confused
+- excited
+- dancing
+- walking
+- running
+- zoomies
+- sleeping
+- floating
+- greeting
+- interacting
+- surprised
+
+Every animation should have a defined entry, update and exit/reset operation.
+
+Prevent incompatible animation states from simultaneously modifying the same transforms.
+
+Use smooth transitions.
+
+Use actual path-based movement and waypoint navigation.
+
+The pet should recognize room interaction targets and move towards them.
+
+Examples:
+
+- DJ booth activated: pet approaches and dances.
+- Fridge opened: pet approaches to inspect it.
+- Bed activated: pet moves to its sleeping area.
+- Party mode activated: pet reacts and dances.
+- User interacts with toy: pet plays fetch.
+
+Use real 3D positioning and ensure the pet respects room boundaries.
+
+### Visual improvement
+
+Improve the existing procedural pet silhouette and expressive features.
+
+Consider:
+
+- More expressive eyes.
+- Ear movement.
+- Facial expressions.
+- Better body proportions.
+- Glowing accessories.
+- Heart reactor.
+- Customizable cosmetics.
+
+Preserve the current procedural model as a fallback if custom GLB assets are introduced.
+
+## 5. BUILD A REUSABLE INTERACTION ENGINE
+
+Every important object should support a meaningful interaction.
+
+Do not implement disconnected onClick handlers throughout the application.
+
+Create:
+
+- Interaction registry.
+- Object identifiers.
+- Interaction categories.
+- Contextual prompts.
+- Camera focus targets.
+- Action handlers.
+- Interaction states.
+- Typed world events.
+
+Every interactive object should support appropriate states:
+
+1. Normal.
+2. Hovered.
+3. Focused.
+4. Selected.
+5. Active.
+6. Completed.
+
+Provide subtle highlights, animations, sounds and contextual feedback.
+
+The user should intuitively understand what can be interacted with.
+
+Do not show labels on every object simultaneously.
+
+## 6. IMPLEMENT OBJECT ACTIVITIES
+
+### Fridge
+
+- Open and close animation.
+- Interior lighting.
+- Midnight snack roulette.
+- Random food challenges.
+- Pet reactions.
+- Shared snack preferences.
+
+### DJ booth
+
+- Playlist selection.
+- Music controls.
+- Beat pads.
+- Crossfader.
+- DJ battle.
+- Party activation.
+- Music-reactive lighting.
+
+### Bed
+
+- Late-night mode.
+- Open-when letters.
+- Sleep sequence.
+- Ambient audio.
+- Secret drawer.
+- Pet sleeping animation.
+
+### TV
+
+- Memory cinema.
+- Photo slideshow.
+- Video memories.
+- Watchlist.
+- Music visualizer.
+- Memory quiz.
+
+### Couch
+
+- Truth or chaos.
+- Random questions.
+- Roast battle.
+- Dumb debates.
+- Couple trivia.
+- Shared conversations.
+
+### Arcade
+
+- Reaction game.
+- Memory matching.
+- Couple quiz.
+- Guess the song.
+- Pet racing.
+- High scores.
+
+### Coffee table
+
+- Interactive dice.
+- Random challenge cards.
+- Truth or dare.
+- Shared activity generator.
+
+### Balcony
+
+- Ambient city scene.
+- Late-night conversations.
+- Voice notes.
+- Shared travel memories.
+- Future plans.
+
+### Wall photographs
+
+- Click to open memories.
+- Show associated dates.
+- Display captions.
+- Play associated media.
+- Navigate through a relationship timeline.
+
+Each object should have an activity configuration rather than arbitrary UI logic.
+
+## 7. ENVIRONMENT MOOD ENGINE
+
+Create four coordinated environment presets.
+
+### CHILL
+
+Calm lighting, ambient music, slower animations and peaceful pet behavior.
+
+### TURN UP
+
+Dynamic lighting, animated speakers, energetic pet behavior, dance animations and party interactions.
+
+### AFTER HOURS
+
+Reduced room lighting, quiet city ambience, soft music and private conversation experiences.
+
+### CHAOS
+
+Surreal effects, controlled environmental glitches, floating props, unusual animations and random events.
+
+These should affect multiple systems simultaneously.
+
+Do not simply change the background color.
+
+Use a centralized environment state manager.
+
+## 8. REDESIGN THE HUD
+
+The current HUD is oversized and obscures too much of the room.
+
+Redesign it as a premium game interface.
+
+Desktop:
+
+Top left:
+
+- Universe logo.
+- Current location.
+- Current room mood.
+
+Top right:
+
+- User presence.
+- Music controls.
+- Settings.
+- Fullscreen.
+
+Bottom left:
+
+- Pet avatar.
+- Contextual pet messages.
+- Expandable chat.
+
+Bottom center:
+
+- Keyboard instructions.
+- Current interaction prompt.
+
+Right side:
+
+- Contextual object interface.
+- Only appears when a meaningful object is selected.
+
+Use glassmorphism sparingly.
+
+Make the 3D environment the dominant element.
+
+Add a hide-HUD mode.
+
+Support:
+
+- Keyboard and mouse.
+- Touch interactions.
+- Mobile-friendly interface.
+- Accessible labels.
+- Keyboard focus.
+- Reduced motion.
+
+Recommended keyboard bindings:
+
+- WASD: camera or movement controls, depending on the current navigation model.
+- Mouse: look and select.
+- E: interact.
+- ESC: return to overview or close active panel.
+- M: music control.
+- H: hide HUD.
+
+Ensure bindings do not conflict with text inputs.
+
+## 9. CAMERA AND FOCUS SYSTEM
+
+Improve the existing camera experience.
+
+When an interactive object is selected:
+
+1. Smoothly move towards its predefined focus position.
+2. Direct the camera towards the object.
+3. Apply cinematic easing.
+4. Reveal the interaction interface.
+5. Provide an obvious return-to-overview control.
+
+Use GSAP or an equivalent animation system.
+
+Support configurable camera presets for each important object.
+
+Prevent camera clipping and unwanted movement outside room boundaries.
+
+## 10. ACTIVITIES FRAMEWORK
+
+Create a reusable activity framework.
+
+Initial activities:
+
+- DJ Wars.
+- Truth or Chaos.
+- Who Said That?
+- Who Knows Who Better?
+- Memory Quiz.
+- Roast Chamber.
+- Pet Fetch.
+- Guess That Track.
+- Random Date Generator.
+
+Each activity should define:
+
+- Its participants.
+- Its instructions.
+- Its state.
+- Its rounds.
+- Its scoring rules if relevant.
+- Its completion result.
+- Its exit behavior.
+
+Start by fully implementing two activities rather than creating numerous incomplete screens.
+
+Prioritize DJ Wars and Who Said That?
+
+## 11. PET AI INTEGRATION
+
+Keep the game brain separate from the LLM brain.
+
+The local game brain handles:
+
+- Movement.
+- Animation.
+- Mood.
+- Proximity.
+- Object interactions.
+- Idle routines.
+
+The LLM handles:
+
+- Conversation.
+- Personalized jokes.
+- Approved memory retrieval.
+- Activity suggestions.
+- Contextual comments.
+- Structured behavior decisions.
+
+Use secure backend API calls.
+
+Do not expose provider keys in client code.
+
+Use structured tool calling with validated action schemas.
+
+The pet should remain functional without an AI connection.
+
+Provide a development mock provider for testing.
+
+## 12. ENGINEERING REQUIREMENTS
+
+Maintain modular code.
+
+Avoid giant scene components.
+
+Use a central application state store for meaningful application state.
+
+Use refs and the Three.js render loop for high-frequency animation.
+
+Avoid React setState calls every frame.
+
+Reuse geometries and materials.
+
+Cache textures.
+
+Manage GPU resources correctly.
+
+Use delta-time-based animation.
+
+Consider on-demand rendering when the environment is idle.
+
+Support adaptive rendering quality.
+
+Keep the existing architecture wherever practical.
+
+## 13. DEVELOPMENT ORDER
+
+Work in this order.
+
+### Stage 1
+
+Audit the project and fix the PetCharacter animation defects.
+
+### Stage 2
+
+Improve the room composition, lighting, material quality and object placement.
+
+### Stage 3
+
+Implement the interaction registry, highlighting, camera focus and object interaction panels.
+
+### Stage 4
+
+Implement environment modes and music interactions.
+
+### Stage 5
+
+Implement the first two complete mini-games.
+
+### Stage 6
+
+Improve pet navigation and integrate contextual AI responses.
+
+Do not attempt all stages in one unreviewable code change.
+
+## 14. ACCEPTANCE CRITERIA
+
+The resulting application should demonstrate:
+
+- A visibly improved and cohesive room.
+- No large areas of meaningless empty space.
+- Meaningful environmental zones.
+- Pet animations that transition correctly.
+- A genuinely moving pet.
+- No texture replacement leaks.
+- Interactive objects with distinct purposes.
+- Camera focus and return transitions.
+- Functional mood presets.
+- Context-sensitive interaction prompts.
+- A redesigned compact HUD.
+- Two working activities.
+- Music controls that perform real actions.
+- Proper keyboard, mouse and touch support.
+- Graceful behavior when an API is unavailable.
+
+Test actual functionality. Do not consider a visual placeholder a completed interaction.
+
+## FINAL CREATIVE REQUIREMENT
+
+Do not make the result look like a generic low-poly demo.
+
+Give the room personality.
+
+We want people to discover things, laugh, play music, trigger unexpected events, interact with the AI pet and explore memories.
+
+A person should be able to spend several minutes in the room without running out of things to do.
+
+Most importantly, the world should feel like it belongs to Mr. & Mrs. Slappy, not like a generic video game environment with their names attached.
+
+Implement thoughtfully, preserve working features, and document architectural changes.
+
+# My final verdict
+
+Your project doesn't need another framework or another massive collection of features right now. It needs a stronger creative identity, a proper interaction system, a much better pet animation lifecycle, and meaningful activities attached to the world.
+
+I'd make the first release feel like this:
+
+You enter. Your pet notices you. The speakers are playing. The DJ booth is glowing. The fridge contains a stupid surprise. The couch has a game waiting. The room feels lived in. And there's always something unexpected to discover.
+
+That's the experience worth building.
+
+### Engineering references
+
+The main technical principles above are informed by:
+
+- [React Three Fiber performance pitfalls](https://r3f.docs.pmnd.rs/advanced/pitfalls?utm_source=chatgpt.com) — animation loops, resource reuse and avoiding unnecessary React updates.
+- [React Three Fiber scaling performance](https://r3f.docs.pmnd.rs/advanced/scaling-performance?utm_source=chatgpt.com) — on-demand rendering, asset caching, instancing and adaptive quality.
+- [Three.js resource disposal](https://threejs.org/manual/pages/how-to-dispose-of-objects.html?utm_source=chatgpt.com) — preventing GPU resource leaks.
+- [Apple GameplayKit state machines](https://developer.apple.com/library/archive/documentation/General/Conceptual/GameplayKit_Guide/StateMachine.html?utm_source=chatgpt.com) — managing animation and gameplay transitions.
+- [Meta interaction design guidance](https://developers.meta.com/vr/design/hands-ui-best-practices/?utm_source=chatgpt.com) — visual feedback, input consistency and spatial interaction affordances.
+- [W3C WCAG 2.2](https://www.w3.org/TR/wcag/?utm_source=chatgpt.com) — keyboard focus, touch targets and accessibility.

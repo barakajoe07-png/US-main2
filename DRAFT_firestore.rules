@@ -1,0 +1,186 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'displayName', 'email', 'photoUrl', 'updatedAt']) &&
+        data.uid is string && data.uid == userId && data.uid == request.auth.uid &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        (!('email' in data) || (data.email is string && data.email.size() <= 160)) &&
+        (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 512)) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPoem(data) {
+      return data.keys().hasAll(['ownerUid', 'title', 'body', 'mood', 'author', 'isFavorite', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerUid', 'title', 'body', 'mood', 'author', 'isFavorite', 'coverColor', 'createdAt', 'updatedAt']) &&
+        data.ownerUid is string && data.ownerUid == request.auth.uid &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.body is string && data.body.size() >= 1 && data.body.size() <= 4000 &&
+        data.mood in ['bed_peace', 'late_night', 'velvet', 'cosmic', 'playful'] &&
+        data.author in ['Mr. Slappy', 'Mrs. Slappy', 'Both'] &&
+        data.isFavorite is bool &&
+        (!('coverColor' in data) || (data.coverColor is string && data.coverColor.size() <= 40)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPolaroidMemory(data) {
+      return data.keys().hasAll([
+          'ownerUid', 'title', 'dateLabel', 'imageUrl', 'story',
+          'author', 'category', 'filter', 'likes', 'rotationDeg',
+          'commentsCount', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerUid', 'title', 'dateLabel', 'imageUrl', 'story',
+          'author', 'category', 'filter', 'likes', 'rotationDeg',
+          'latestCaption', 'commentsCount', 'associatedTrack', 'tapeColor',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerUid is string && data.ownerUid == request.auth.uid &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.dateLabel is string && data.dateLabel.size() >= 1 && data.dateLabel.size() <= 80 &&
+        data.imageUrl is string && data.imageUrl.size() >= 1 && data.imageUrl.size() <= 4096 &&
+        data.story is string && data.story.size() >= 1 && data.story.size() <= 1200 &&
+        data.author in ['Mr. Slappy', 'Mrs. Slappy', 'Both'] &&
+        data.category in ['late_night', 'bed_peace', 'adventure', 'inside_joke', 'milestone'] &&
+        data.filter in ['original', 'vintage', 'bw', 'sepia', 'neon'] &&
+        data.likes is int && data.likes >= 0 && data.likes <= 100000 &&
+        data.rotationDeg is number && data.rotationDeg >= -15 && data.rotationDeg <= 15 &&
+        data.commentsCount is int && data.commentsCount >= 0 && data.commentsCount <= 500 &&
+        (!('latestCaption' in data) || (data.latestCaption is string && data.latestCaption.size() <= 160)) &&
+        (!('associatedTrack' in data) || (data.associatedTrack is string && data.associatedTrack.size() <= 120)) &&
+        (!('tapeColor' in data) || (data.tapeColor is string && data.tapeColor.size() <= 64)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidDateSpot(data) {
+      return data.keys().hasAll(['ownerUid', 'title', 'note', 'category', 'lat', 'lng', 'visited', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerUid', 'title', 'note', 'category', 'lat', 'lng', 'placeId', 'visited', 'createdAt', 'updatedAt']) &&
+        data.ownerUid is string && data.ownerUid == request.auth.uid &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.note is string && data.note.size() >= 1 && data.note.size() <= 500 &&
+        data.category in ['stargaze', 'munchies', 'music', 'sanctuary', 'escape'] &&
+        data.lat is number && data.lat >= -90 && data.lat <= 90 &&
+        data.lng is number && data.lng >= -180 && data.lng <= 180 &&
+        (!('placeId' in data) || (data.placeId is string && data.placeId.size() <= 128)) &&
+        data.visited is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidGameScore(data) {
+      return data.keys().hasAll(['ownerUid', 'gameId', 'playerLabel', 'score', 'maxCombo', 'accuracy', 'createdAt']) &&
+        data.keys().hasOnly(['ownerUid', 'gameId', 'playerLabel', 'score', 'maxCombo', 'accuracy', 'createdAt']) &&
+        data.ownerUid is string && data.ownerUid == request.auth.uid &&
+        data.gameId in ['cosmic_beat', 'dj_wars', 'couple_trivia'] &&
+        data.playerLabel is string && data.playerLabel.size() >= 1 && data.playerLabel.size() <= 60 &&
+        data.score is int && data.score >= 0 && data.score <= 1000000 &&
+        data.maxCombo is int && data.maxCombo >= 0 && data.maxCombo <= 10000 &&
+        data.accuracy is int && data.accuracy >= 0 && data.accuracy <= 100 &&
+        data.createdAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if isSignedIn() && existing().uid == request.auth.uid;
+      allow create: if isValidId(userId) && isOwner(userId) && isValidUserProfile(incoming(), userId) && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) && isOwner(userId) && isValidUserProfile(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'photoUrl', 'updatedAt']);
+      allow delete: if isValidId(userId) && isOwner(userId);
+    }
+
+    match /poems/{poemId} {
+      allow get: if isValidId(poemId) && isSignedIn() && existing().ownerUid == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerUid == request.auth.uid;
+      allow create: if isValidId(poemId) && isSignedIn() && isValidPoem(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(poemId) && isSignedIn() && isValidPoem(incoming()) &&
+        existing().ownerUid == request.auth.uid &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly(['isFavorite', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'body', 'mood', 'author', 'coverColor', 'updatedAt'])
+        );
+      allow delete: if isValidId(poemId) && isSignedIn() && existing().ownerUid == request.auth.uid;
+    }
+
+    match /memories/{memoryId} {
+      allow get: if isValidId(memoryId) && isSignedIn() && existing().ownerUid == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerUid == request.auth.uid;
+      allow create: if isValidId(memoryId) && isSignedIn() && isValidPolaroidMemory(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(memoryId) && isSignedIn() && isValidPolaroidMemory(incoming()) &&
+        existing().ownerUid == request.auth.uid &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly(['likes', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['filter', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['latestCaption', 'commentsCount', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'story', 'filter', 'likes', 'latestCaption', 'commentsCount', 'updatedAt'])
+        );
+      allow delete: if isValidId(memoryId) && isSignedIn() && existing().ownerUid == request.auth.uid;
+    }
+
+    match /dateSpots/{spotId} {
+      allow get: if isValidId(spotId) && isSignedIn() && existing().ownerUid == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerUid == request.auth.uid;
+      allow create: if isValidId(spotId) && isSignedIn() && isValidDateSpot(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(spotId) && isSignedIn() && isValidDateSpot(incoming()) &&
+        existing().ownerUid == request.auth.uid &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly(['visited', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'note', 'category', 'visited', 'updatedAt'])
+        );
+      allow delete: if isValidId(spotId) && isSignedIn() && existing().ownerUid == request.auth.uid;
+    }
+
+    match /gameScores/{scoreId} {
+      allow get: if isValidId(scoreId) && isSignedIn() && existing().ownerUid == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerUid == request.auth.uid;
+      allow create: if isValidId(scoreId) && isSignedIn() && isValidGameScore(incoming()) &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(scoreId) && isSignedIn() && existing().ownerUid == request.auth.uid;
+    }
+  }
+}

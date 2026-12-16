@@ -1,0 +1,6 @@
+{
+  "name": "Our Little Universe",
+  "description": "An AI-powered 3D couple's loft, music party world, living pet companion, and shared memory universe.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

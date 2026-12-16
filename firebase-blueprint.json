@@ -1,0 +1,145 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated partner profile stored under owner-isolated user document.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "photoUrl": { "type": "string", "maxLength": 512 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "updatedAt"]
+    },
+    "Poem": {
+      "title": "Poem",
+      "description": "A couple's poem, stanza note, or Bed Peace verse in the Poetry Bookshelf collection.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "body": { "type": "string", "minLength": 1, "maxLength": 4000 },
+        "mood": {
+          "type": "string",
+          "enum": ["bed_peace", "late_night", "velvet", "cosmic", "playful"]
+        },
+        "author": {
+          "type": "string",
+          "enum": ["Mr. Slappy", "Mrs. Slappy", "Both"]
+        },
+        "isFavorite": { "type": "boolean" },
+        "coverColor": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "title", "body", "mood", "author", "isFavorite", "createdAt", "updatedAt"]
+    },
+    "PolaroidMemoryDoc": {
+      "title": "PolaroidMemoryDoc",
+      "description": "Synced Polaroid memory card with film filter preset, likes, and latest caption.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "dateLabel": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "imageUrl": { "type": "string", "minLength": 1, "maxLength": 4096 },
+        "story": { "type": "string", "minLength": 1, "maxLength": 1200 },
+        "author": {
+          "type": "string",
+          "enum": ["Mr. Slappy", "Mrs. Slappy", "Both"]
+        },
+        "category": {
+          "type": "string",
+          "enum": ["late_night", "bed_peace", "adventure", "inside_joke", "milestone"]
+        },
+        "filter": {
+          "type": "string",
+          "enum": ["original", "vintage", "bw", "sepia", "neon"]
+        },
+        "likes": { "type": "integer" },
+        "rotationDeg": { "type": "number" },
+        "latestCaption": { "type": "string", "maxLength": 160 },
+        "commentsCount": { "type": "integer" },
+        "associatedTrack": { "type": "string", "maxLength": 120 },
+        "tapeColor": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerUid",
+        "title",
+        "dateLabel",
+        "imageUrl",
+        "story",
+        "author",
+        "category",
+        "filter",
+        "likes",
+        "rotationDeg",
+        "commentsCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DateSpot": {
+      "title": "DateSpot",
+      "description": "Saved couple adventure location or romantic spot pinned on the World Atlas.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "note": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "category": {
+          "type": "string",
+          "enum": ["stargaze", "munchies", "music", "sanctuary", "escape"]
+        },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "placeId": { "type": "string", "maxLength": 128 },
+        "visited": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "title", "note", "category", "lat", "lng", "visited", "createdAt", "updatedAt"]
+    },
+    "GameScore": {
+      "title": "GameScore",
+      "description": "Arcade session score entry for Beat Catcher and couple challenges.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "gameId": { "type": "string", "enum": ["cosmic_beat", "dj_wars", "couple_trivia"] },
+        "playerLabel": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "score": { "type": "integer" },
+        "maxCombo": { "type": "integer" },
+        "accuracy": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "gameId", "playerLabel", "score", "maxCombo", "accuracy", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-isolated profile metadata."
+    },
+    "/poems/{poemId}": {
+      "schema": { "$ref": "#/entities/Poem" },
+      "description": "Personal couple poetry collection entries."
+    },
+    "/memories/{memoryId}": {
+      "schema": { "$ref": "#/entities/PolaroidMemoryDoc" },
+      "description": "Synced Polaroid memory cards and film filters."
+    },
+    "/dateSpots/{spotId}": {
+      "schema": { "$ref": "#/entities/DateSpot" },
+      "description": "Personal map pins for couple date spots and trips."
+    },
+    "/gameScores/{scoreId}": {
+      "schema": { "$ref": "#/entities/GameScore" },
+      "description": "Append-only arcade high score log."
+    }
+  }
+}

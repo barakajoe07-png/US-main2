@@ -1,0 +1,266 @@
+/* ─── Google Fonts ─────────────────────────────────────────────────────────── */
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital,wght@0,400;0,700;1,400;1,700&family=DM+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap');
+
+@import "tailwindcss";
+
+/* ─── Design Tokens ─────────────────────────────────────────────────────────── */
+@layer base {
+  :root {
+    /* ── Core palette ── */
+    --paper:          #f1efe8;
+    --paper-deep:     #e9e6dd;
+    --ink:            #20201e;
+    --muted:          #77766f;
+
+    /* ── Accent palette ── */
+    --lime:           #d9f46b;
+    --lavender:       #e0d6ee;
+    --coral:          #e8b09d;
+    --ice:            #d5e4ed;
+    --night:          #222229;
+    --night-soft:     #302f38;
+
+    /* ── Grid / hairline ── */
+    --grid-line:      rgba(32, 32, 30, .12);
+
+    /* ── Layout ── */
+    --page-max:          1440px;
+    --desktop-gutter:    clamp(24px, 5vw, 80px);
+    --mobile-gutter:     18px;
+
+    /* ── Radii ── */
+    --radius-small:   5px;
+    --radius-medium:  12px;
+    --radius-large:   20px;
+
+    /* ── Easing ── */
+    --ease-editorial: cubic-bezier(.22, 1, .36, 1);
+
+    /* ── Legacy / compatibility accent vars ── */
+    --accent-acidlime:    #d9f944;
+    --accent-rosewood:    #8e3542;
+    --accent-terracotta:  #c85a32;
+    --accent-matcha:      #2e6648;
+    --accent-cobalt:      #2b50aa;
+    --accent-amber:       #e8982c;
+    --accent-sky:         #70b7d8;
+    --accent-lavender:    #b4a7d6;
+
+    /* ── Legacy ink / surface vars ── */
+    --canvas-bg:      #f1efe8;
+    --ink-primary:    #20201e;
+    --ink-secondary:  #4a4842;
+    --ink-muted:      #77766f;
+    --hairline:       rgba(32, 32, 30, 0.12);
+  }
+
+  /* ─── Base styles ───────────────────────────────────────────────────────── */
+  html {
+    background-color: var(--paper);
+    color: var(--ink);
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--paper);
+    color: var(--ink);
+    font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+    font-weight: 400;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    margin: 0;
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+    text-wrap: balance;
+  }
+
+  .font-mono {
+    font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ─── Custom scrollbar ──────────────────────────────────────────────────── */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--paper-deep);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #c5b5a3;
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #a0907e;
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #c5b5a3 var(--paper-deep);
+  }
+}
+
+/* ─── Keyframe Animations ───────────────────────────────────────────────────── */
+@keyframes marquee {
+  0%   { transform: translateX(0%); }
+  100% { transform: translateX(-50%); }
+}
+
+@keyframes floatSlow {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50%       { transform: translateY(-8px) rotate(1deg); }
+}
+
+@keyframes pulseGlow {
+  0%, 100% { box-shadow: 0 0 10px rgba(217, 244, 107, 0.3), 0 0 20px rgba(217, 244, 107, 0.15); }
+  50%       { box-shadow: 0 0 24px rgba(217, 244, 107, 0.75), 0 0 48px rgba(217, 244, 107, 0.4); }
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes scaleIn {
+  from { opacity: 0; transform: scale(0.92); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+@keyframes bounceZoom {
+  0%   { transform: scale(1); }
+  30%  { transform: scale(1.08); }
+  55%  { transform: scale(0.97); }
+  75%  { transform: scale(1.02); }
+  100% { transform: scale(1); }
+}
+
+@keyframes shimmer {
+  0%   { background-position: -800px 0; }
+  100% { background-position: 800px 0; }
+}
+
+@keyframes spinSlow {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+/* ─── Utilities ─────────────────────────────────────────────────────────────── */
+@layer utilities {
+
+  /* No-scrollbar */
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  /* ── Glassmorphism ── */
+  .glass-card {
+    background: rgba(255, 255, 255, 0.72);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.8);
+    box-shadow: 0 8px 32px -8px rgba(32, 32, 30, 0.12), 0 2px 8px -2px rgba(32, 32, 30, 0.08);
+  }
+
+  .glass-card-dark {
+    background: rgba(34, 34, 41, 0.88);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 20px 48px -16px rgba(0, 0, 0, 0.5);
+  }
+
+  .glass-card-colored {
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.14);
+  }
+
+  .glass-pill {
+    background: rgba(255, 255, 255, 0.6);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.7);
+  }
+
+  /* ── Background patterns ── */
+  .pattern-grid {
+    background-size: 40px 40px;
+    background-image:
+      linear-gradient(to right,  var(--grid-line) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  }
+
+  .pattern-dots {
+    background-size: 20px 20px;
+    background-image: radial-gradient(circle, var(--grid-line) 1.5px, transparent 1.5px);
+  }
+
+  .paper-texture {
+    background-image:
+      repeating-radial-gradient(ellipse at 20% 30%, rgba(32, 32, 30, 0.018) 0px, transparent 2px),
+      repeating-radial-gradient(ellipse at 75% 65%, rgba(32, 32, 30, 0.014) 0px, transparent 2px),
+      repeating-radial-gradient(ellipse at 50% 10%, rgba(32, 32, 30, 0.012) 0px, transparent 3px);
+  }
+
+  /* ── Animation utilities ── */
+  .animate-marquee {
+    display: flex;
+    width: 200%;
+    animation: marquee 24s linear infinite;
+  }
+  .animate-marquee:hover {
+    animation-play-state: paused;
+  }
+
+  .animate-float {
+    animation: floatSlow 6s ease-in-out infinite;
+  }
+
+  .animate-pulse-glow {
+    animation: pulseGlow 2.5s ease-in-out infinite;
+  }
+
+  .animate-fade-up {
+    animation: fadeUp 0.5s var(--ease-editorial) forwards;
+  }
+
+  .animate-scale-in {
+    animation: scaleIn 0.4s var(--ease-editorial) forwards;
+  }
+
+  .animate-bounce-zoom {
+    animation: bounceZoom 0.55s var(--ease-editorial) forwards;
+  }
+
+  .animate-spin-slow {
+    animation: spinSlow 8s linear infinite;
+  }
+
+  /* Shimmer helper (for skeleton loaders) */
+  .animate-shimmer {
+    background: linear-gradient(
+      90deg,
+      var(--paper-deep) 0px,
+      rgba(255, 255, 255, 0.6) 400px,
+      var(--paper-deep) 800px
+    );
+    background-size: 800px 100%;
+    animation: shimmer 1.6s infinite linear;
+  }
+}
+
+/* ─── Reduced-motion overrides ──────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee,
+  .animate-float,
+  .animate-pulse-glow,
+  .animate-spin-slow {
+    animation: none !important;
+  }
+}

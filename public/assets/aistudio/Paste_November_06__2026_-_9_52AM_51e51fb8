@@ -1,0 +1,943 @@
+# PROJECT VISION & IMPLEMENTATION BRIEF
+## OUR LITTLE UNIVERSE — An AI-Powered 3D Couple's World
+
+### 1. THE BIG IDEA
+
+We are building a highly creative, immersive, interactive 3D website for a couple.
+
+The website should feel like a combination of:
+- A private 3D video game world.
+- A futuristic, cozy, chaotic couple's hangout.
+- A personalized digital home.
+- An interactive memory universe.
+- A shared virtual pet simulator.
+- A music and party experience.
+- An AI-powered companion that develops its own personality.
+- A collection of inside jokes, memories, activities, and romantic experiences.
+
+This is not a typical romantic website filled with pink backgrounds, hearts, anniversary messages, and static photo galleries.
+
+We are a typical young couple who enjoy listening to music, partying, joking around, smoking, relaxing, laughing, spending time together, and having spontaneous experiences.
+
+The website should reflect our actual lifestyle and personality.
+
+It should feel authentic, playful, slightly chaotic, visually impressive, intimate, and occasionally romantic.
+
+The core experience should be:
+
+**Two people. One shared universe. One chaotic AI pet. Endless memories and experiences.**
+
+The website should be something we genuinely enjoy visiting together, not something we open once, read a love letter, and never return to.
+
+---
+
+# 2. THE OVERALL VISUAL DIRECTION
+
+Create a visually spectacular 3D environment inspired by:
+
+- Cyberpunk lofts.
+- Vaporwave aesthetics.
+- Futuristic gaming environments.
+- Cozy underground music studios.
+- Neon-lit apartments.
+- Dreamlike surreal environments.
+- Modern interactive game interfaces.
+- Premium cinematic 3D experiences.
+
+The environment should feel like a beautifully designed virtual home that belongs to us.
+
+### Visual characteristics
+
+Use:
+- Deep purple, electric blue, magenta, violet, and warm amber lighting.
+- Neon signs and subtle emissive materials.
+- Large windows overlooking a beautiful nighttime city.
+- Ambient lighting and atmospheric shadows.
+- A mixture of dark materials and cozy textures.
+- Interactive furniture and objects.
+- Floating particles, ambient effects, and subtle environmental animation.
+- Cinematic camera movements.
+- Carefully designed glassmorphism UI panels.
+- High-quality typography.
+- Premium transitions and micro-interactions.
+
+Avoid:
+- Generic pink romance templates.
+- Excessive hearts everywhere.
+- Childish cartoon aesthetics.
+- Basic dashboard layouts.
+- A static 3D background with normal website cards placed on top.
+- Excessive visual clutter that makes the experience difficult to navigate.
+- Heavy animations that destroy performance.
+
+The result should look like a premium indie game environment with a romantic, personal, and humorous identity.
+
+---
+
+# 3. THE 3D WORLD
+
+The 3D environment is the actual website.
+
+Users should be able to explore the environment, interact with objects, enter different areas, discover hidden features, and experience the website through the world itself.
+
+Use React Three Fiber and Three.js.
+
+The environment should initially contain a central loft that serves as our primary shared home.
+
+The loft should include:
+
+### Main lounge
+A large comfortable couch, television, speakers, music setup, gaming controllers, snacks, coffee table, decorative objects, plants, and personalized decorations.
+
+### Music corner
+A DJ setup, record player, speakers, headphones, music visualizers, and interactive music controls.
+
+### Gaming corner
+A gaming console, arcade machine, pool table, dartboard, and other interactive entertainment objects.
+
+### Balcony
+A nighttime city view, comfortable seating, ambient lighting, plants, and a peaceful atmosphere.
+
+This area should be designed for relaxing, listening to music, talking, joking, and having late-night conversations.
+
+### Memory wall
+A collection of photographs, videos, screenshots, notes, and memorable moments.
+
+### Pet area
+A dedicated area for the AI pet, including its bed, toys, food, accessories, and interactive objects.
+
+### Secret areas
+Hidden doors, portals, collectible objects, and unlockable rooms.
+
+The environment should be modular so additional rooms and locations can be added later.
+
+---
+
+# 4. THE WORLD SHOULD FEEL ALIVE
+
+The environment must not feel like a static architectural model.
+
+Objects should respond to user interaction.
+
+Examples:
+
+- Turn on the television.
+- Change the lighting.
+- Play music.
+- Adjust the volume.
+- Interact with the pet.
+- Pick up objects.
+- Open letters.
+- View memories.
+- Play mini-games.
+- Change the environment's mood.
+- Trigger special effects.
+- Activate hidden interactions.
+- Enter different locations.
+
+The room should also respond to time, music, user activity, and the pet's behavior.
+
+For example, the environment could gradually change its lighting during late-night sessions.
+
+When music is playing, lighting and visual effects could react to the beat.
+
+When the pet becomes excited, nearby objects could respond to its actions.
+
+---
+
+# 5. THE AI-POWERED 3D PET
+
+This is one of the most important features of the entire project.
+
+The pet should not simply be a decorative character or a chatbot displayed inside a floating panel.
+
+It should be a living entity inside the 3D world.
+
+It should have:
+- A recognizable personality.
+- Persistent memory.
+- Emotions and moods.
+- Needs and preferences.
+- Autonomous behaviors.
+- Interactive animations.
+- Voice capabilities.
+- A relationship with both users.
+- The ability to initiate interactions.
+- The ability to react to events in the world.
+
+### Pet personality
+
+The pet should be playful, mischievous, funny, curious, affectionate, occasionally dramatic, and capable of making ridiculous observations.
+
+It should behave like a chaotic little roommate.
+
+It can:
+- Make jokes.
+- Roast us playfully.
+- Remember inside jokes.
+- Ask questions.
+- Suggest activities.
+- Interrupt us occasionally.
+- React to music.
+- Celebrate special moments.
+- Get excited when both users arrive.
+- Sleep when the room is inactive.
+- Wander around the environment.
+- Interact with objects.
+- Hide things.
+- Initiate mini-games.
+- Deliver random messages.
+- Make observations about our shared memories.
+
+The pet must not behave like a generic customer-support assistant.
+
+It should have a distinct character and conversational style.
+
+### Pet memory
+
+The pet should remember information such as:
+- Our names and preferred nicknames.
+- Our favorite songs.
+- Important relationship milestones.
+- Shared experiences.
+- Inside jokes.
+- Funny conversations.
+- Favorite activities.
+- Things we tell it to remember.
+- Preferences and personality traits.
+
+Use persistent storage so the pet's memory survives refreshes and future visits.
+
+Memory should be editable and deletable.
+
+Do not store every conversation indefinitely. Implement a structured memory system that distinguishes important facts from temporary chat context.
+
+### Pet mood system
+
+Implement a lightweight state system with attributes such as:
+
+- Happiness.
+- Energy.
+- Curiosity.
+- Affection.
+- Playfulness.
+- Sleepiness.
+
+These values should influence the pet's animations and behavior.
+
+Avoid making the pet feel like a demanding chore-based virtual pet.
+
+It should never punish us for being away.
+
+### Pet animations
+
+The pet should support animations such as:
+
+- Idle.
+- Walking.
+- Running.
+- Sleeping.
+- Dancing.
+- Jumping.
+- Playing.
+- Greeting.
+- Laughing.
+- Reacting.
+- Sitting.
+- Following.
+- Celebrating.
+- Expressing sadness.
+- Interacting with objects.
+
+Use premade animations or animation packs wherever possible.
+
+### Pet voice
+
+Allow users to interact with the pet through text and, eventually, voice.
+
+The pet should be able to speak responses using a voice API.
+
+Provide:
+- Text chat.
+- Optional voice responses.
+- Voice input if supported.
+- Speech interruption.
+- A mute control.
+- A volume control.
+
+---
+
+# 6. LLM API INTEGRATION
+
+The pet must use an actual LLM API for intelligent interactions.
+
+The architecture should allow us to change providers without rewriting the pet system.
+
+Potential providers:
+- OpenAI.
+- Google Gemini.
+- Other compatible LLM APIs.
+
+Do not hardcode a single provider throughout the application.
+
+Create a provider abstraction layer.
+
+### AI capabilities
+
+The pet should be able to:
+- Respond naturally to messages.
+- Remember relevant details.
+- Retrieve past memories.
+- Make contextual jokes.
+- Suggest activities.
+- Interpret simple world events.
+- Decide which animation or interaction to trigger.
+- Generate personalized challenges.
+- React to music and user actions.
+- Participate in games.
+- Initiate conversations under controlled conditions.
+
+### Tool calling
+
+The AI should be able to call structured tools such as:
+
+- `play_music`
+- `change_lighting`
+- `start_game`
+- `open_memory`
+- `move_pet`
+- `play_animation`
+- `suggest_activity`
+- `create_shared_memory`
+- `trigger_world_event`
+- `tell_joke`
+- `retrieve_memory`
+
+All tool calls must be validated by the application.
+
+The LLM should never directly execute arbitrary JavaScript or modify the 3D scene without passing through a controlled behavior engine.
+
+### AI behavior architecture
+
+Separate the system into:
+
+1. LLM reasoning and personality.
+2. Memory retrieval and storage.
+3. Pet mood and state.
+4. Behavior decision engine.
+5. Animation and movement system.
+6. 3D rendering and interactions.
+
+Do not call the LLM continuously for basic movement or idle behavior.
+
+Use ordinary game logic for routine actions and call the LLM when meaningful events occur.
+
+This will reduce API costs and improve responsiveness.
+
+### API security
+
+Never expose secret API keys in frontend code.
+
+Use server-side API routes or serverless functions.
+
+Store provider keys in environment variables.
+
+Implement:
+- Rate limiting.
+- Request validation.
+- Error handling.
+- Usage limits.
+- Configurable model selection.
+- Graceful handling of provider outages.
+
+---
+
+# 7. THE MUSIC EXPERIENCE
+
+Music is a major part of our lifestyle and should be deeply integrated into the environment.
+
+Build an interactive music system.
+
+Features should include:
+- A virtual music player.
+- Shared playlists.
+- Favorite songs.
+- A queue.
+- Play, pause, skip, and volume controls.
+- Music-reactive lighting.
+- Animated speakers.
+- A dance mode.
+- Music memories.
+- Songs associated with specific relationship moments.
+
+Where practical, integrate Spotify or another supported music service.
+
+Do not assume that a web application can freely stream arbitrary songs from Spotify.
+
+Use supported playback APIs, embeds, or user-provided audio files.
+
+When music is playing, the environment should react visually.
+
+Possible effects:
+- Speakers pulse.
+- Lights respond to the beat.
+- Particles move rhythmically.
+- The pet dances.
+- The room changes color.
+- Special visual effects activate during certain songs.
+
+Create multiple environment presets:
+
+**Chill Mode:** Soft lighting, relaxing music, peaceful environment.
+
+**Turn-Up Mode:** Party lights, stronger visual effects, energetic pet animations.
+
+**Late-Night Mode:** Darker environment, city lights, quiet music, ambient atmosphere.
+
+**Chaos Mode:** Random lighting, surreal visual effects, absurd animations, and playful environmental transformations.
+
+---
+
+# 8. THE PARTY SYSTEM
+
+The world should have a dedicated party experience.
+
+Users should be able to activate party mode and transform the loft into a miniature virtual nightclub.
+
+Features:
+- Dynamic lighting.
+- Music-reactive visuals.
+- DJ booth interactions.
+- Animated party decorations.
+- Dance animations.
+- Random party events.
+- Pet dancing.
+- Confetti and particle effects.
+- Custom party themes.
+
+Possible party themes:
+- Neon nightclub.
+- Retro disco.
+- Purple cyberpunk rave.
+- Rooftop party.
+- Tropical beach party.
+- Surreal zero-gravity party.
+
+Party mode should be a visual and interactive experience, not simply a button that changes the background color.
+
+---
+
+# 9. THE CHAOS SYSTEM
+
+Create a dedicated Chaos Button.
+
+When activated, it triggers a random event in the world.
+
+Possible events:
+- Gravity temporarily reverses.
+- Furniture floats.
+- The room transforms into an underwater environment.
+- The pet becomes gigantic.
+- The room turns into a disco.
+- Objects become miniature.
+- The entire world switches to a retro game aesthetic.
+- A random challenge appears.
+- The pet starts an unexpected activity.
+- The room transforms into a surreal dream environment.
+
+These events should be visually impressive and fun.
+
+Use controlled, predefined world events rather than allowing the LLM to generate arbitrary scene code.
+
+The AI pet may choose from available events based on context.
+
+---
+
+# 10. COUPLE MINI-GAMES
+
+Build a collection of simple multiplayer games.
+
+Examples:
+
+### Who knows who better?
+Questions about preferences, habits, memories, and personality.
+
+### Truth or dare
+Personalized questions and playful challenges.
+
+### Roast battle
+The AI generates playful, personalized jokes based on approved memories and inside jokes.
+
+### Memory quiz
+Identify the location, date, song, or context of a shared memory.
+
+### Random challenge generator
+Generate spontaneous activities for the couple.
+
+### Couple trivia
+Questions about our relationship.
+
+### Pet challenges
+The pet asks both users to complete silly activities.
+
+Games should be playable together and support asynchronous play where necessary.
+
+Avoid building every game at once. Start with one or two polished experiences and create a reusable mini-game framework.
+
+---
+
+# 11. THE MEMORY UNIVERSE
+
+Create a dedicated memory system that goes beyond a conventional photo gallery.
+
+Memories should exist as objects within the 3D environment.
+
+Examples:
+- Photographs displayed on walls.
+- Floating memory cards.
+- Video screens.
+- Audio recordings.
+- Digital letters.
+- Objects associated with specific moments.
+- A timeline of relationship milestones.
+
+Clicking a memory should open a beautifully designed interactive experience.
+
+A memory might contain:
+- Photos.
+- Videos.
+- A date.
+- A location.
+- A description.
+- Associated songs.
+- Voice recordings.
+- Personal notes.
+- AI-generated captions.
+
+### Memory dimensions
+
+Consider creating a separate surreal memory world.
+
+Each memory could become a floating island, room, or environment.
+
+For example:
+- A beach memory becomes a tropical island.
+- A party memory becomes a nightclub.
+- A travel memory becomes a miniature destination.
+- A special date becomes a cinematic scene.
+
+The first version can use existing 3D environments and interactive memory objects.
+
+Do not attempt to procedurally reconstruct real locations from photographs unless a suitable technology is available.
+
+---
+
+# 12. THE DIGITAL HOME
+
+The loft should gradually become personalized.
+
+Users should be able to:
+- Change furniture.
+- Add decorations.
+- Upload photos.
+- Change lighting.
+- Choose wallpapers.
+- Add objects.
+- Customize the pet's appearance.
+- Unlock new environments.
+- Change the music setup.
+- Add personal items.
+
+Use a simple customization interface.
+
+Allow users to save their room configuration.
+
+Future versions could support additional rooms, outdoor environments, and shared world-building.
+
+---
+
+# 13. THE SECRET AND ROMANTIC SIDE
+
+Although the main experience is playful and chaotic, the website should also contain intimate and emotional moments.
+
+Create:
+- Private letters.
+- Open-when messages.
+- Anniversary memories.
+- Relationship milestones.
+- Future plans.
+- A shared bucket list.
+- A special romantic environment.
+- A quiet nighttime experience.
+- Personal messages from one partner to the other.
+
+Romance should be discovered naturally through the environment.
+
+Do not make the entire website look like a traditional romance template.
+
+For example, a secret door in the loft could open into a beautiful star-filled room containing a personal letter.
+
+The emotional contrast between the chaotic main world and the peaceful romantic areas is part of the experience.
+
+---
+
+# 14. 3D ASSET STRATEGY — NO BLENDER REQUIREMENT
+
+We are not professional 3D artists.
+
+Do not make the project dependent on manually modelling assets in Blender.
+
+Use existing 3D assets from:
+- Quaternius.
+- Poly Pizza.
+- Kenney.
+- Poly Haven.
+- Sketchfab.
+- Other legitimate 3D asset libraries.
+- Suitable AI-generated 3D assets.
+
+Preferred formats:
+- GLB.
+- glTF.
+
+Use premade:
+- Furniture.
+- Rooms.
+- Characters.
+- Pets.
+- Plants.
+- Gaming props.
+- Music equipment.
+- Decorations.
+- Vehicles.
+- Environmental assets.
+- Animation packs.
+
+Prefer cohesive asset packs with consistent visual styles.
+
+Do not randomly combine realistic furniture with unrelated low-poly characters unless the mismatch is intentional.
+
+### Asset integration requirements
+
+Create an organized asset directory.
+
+Maintain a manifest containing:
+- Asset name.
+- Source URL.
+- License.
+- File format.
+- Intended use.
+- Animation information.
+- Optimization notes.
+
+Check asset licenses before including them.
+
+Prefer CC0 or permissive licenses when possible.
+
+Do not download copyrighted models from unauthorized sources.
+
+### Asset conversion
+
+If an asset needs conversion, optimization, or adjustment, use Blender as an optional utility.
+
+Do not require the developer to create or edit models manually.
+
+Use scripts or automated tools where possible.
+
+If a suitable asset cannot be found, use a temporary placeholder and continue implementation.
+
+Do not block the entire project because one model is missing.
+
+---
+
+# 15. TECHNICAL STACK
+
+Use the existing project stack where possible.
+
+Preferred frontend:
+- React.
+- TypeScript.
+- Vite or the existing build system.
+- React Three Fiber.
+- Three.js.
+- Drei.
+- GSAP.
+- Framer Motion.
+
+Backend:
+- Supabase.
+- Serverless API routes or the existing backend.
+- PostgreSQL.
+- Supabase Auth if user authentication is needed.
+- Supabase Realtime for shared presence and world state.
+
+AI:
+- Provider abstraction for LLM APIs.
+- Structured tool calling.
+- Persistent memory retrieval.
+- Optional voice API.
+- Optional speech-to-text.
+
+3D:
+- GLB/glTF assets.
+- Animation mixers.
+- Physics only where necessary.
+- Instanced meshes for repeated objects.
+- Optimized lighting and materials.
+- Lazy-loaded environments.
+
+Do not introduce unnecessary libraries if the existing project already has suitable equivalents.
+
+---
+
+# 16. MULTIPLAYER AND SHARED PRESENCE
+
+The website should eventually allow both partners to be present in the same world.
+
+When one partner enters:
+- The other can see their presence.
+- The pet can react.
+- Shared music can synchronize.
+- Both can interact with objects.
+- Both can participate in mini-games.
+- Shared world changes can be synchronized.
+
+A full multiplayer 3D networking system may be introduced incrementally.
+
+Start with shared state and presence.
+
+Then add:
+- Avatars.
+- Position synchronization.
+- Shared object interactions.
+- Shared activities.
+- Voice communication if practical.
+
+Do not overcomplicate the initial version with a massive multiplayer architecture.
+
+The priority is a polished, enjoyable shared experience.
+
+---
+
+# 17. PERFORMANCE AND MOBILE SUPPORT
+
+The website must run smoothly on ordinary laptops and modern mobile phones.
+
+This is a critical requirement.
+
+Use:
+- Optimized GLB assets.
+- Texture compression.
+- Lazy loading.
+- Level of detail where useful.
+- Limited dynamic shadows.
+- Efficient lighting.
+- Instanced objects.
+- Frustum culling.
+- Adaptive rendering quality.
+- Reduced particle counts on mobile.
+- Simplified physics.
+- Efficient animation updates.
+
+Provide:
+- Desktop keyboard and mouse controls.
+- Mobile touch controls.
+- A simple interaction button for mobile.
+- A reduced-quality mode.
+- A fallback experience if WebGL is unavailable.
+
+Do not load the entire world at once.
+
+Load environments and assets as needed.
+
+The initial loading screen should be visually impressive and show loading progress.
+
+---
+
+# 18. USER INTERFACE AND EXPERIENCE
+
+The interface should be integrated into the world.
+
+Avoid conventional dashboard layouts.
+
+Use:
+- Floating glass panels.
+- Minimal navigation.
+- Contextual interaction prompts.
+- World-space menus.
+- Animated object highlights.
+- Elegant typography.
+- Smooth camera transitions.
+- Small, unobtrusive status indicators.
+
+The user should be able to understand what objects are interactive.
+
+Provide subtle visual cues such as:
+- Glowing outlines.
+- Small interaction icons.
+- Hover effects.
+- Contextual tooltips.
+- Camera focus transitions.
+
+When a user clicks an object, the camera can smoothly move toward it and reveal an interaction panel.
+
+Users should always be able to return to the main exploration view.
+
+Create a clean interface that does not obscure the 3D world.
+
+---
+
+# 19. DEVELOPMENT PHASES
+
+Do not attempt to implement the entire vision in one massive change.
+
+Build a working foundation first.
+
+### Phase 1 — The 3D home
+
+Implement:
+- Full-screen 3D environment.
+- Main loft.
+- Camera controls.
+- Interactive objects.
+- Navigation.
+- Responsive design.
+- Asset loading system.
+- Basic environment animations.
+
+Deliver a functional and visually impressive 3D home.
+
+### Phase 2 — Music and atmosphere
+
+Implement:
+- Music player.
+- Lighting presets.
+- Chill mode.
+- Party mode.
+- Music-reactive effects.
+- Environment transitions.
+
+### Phase 3 — AI pet
+
+Implement:
+- Pet model.
+- Pet animations.
+- AI provider abstraction.
+- Chat interface.
+- Personality system.
+- Memory storage.
+- Mood state.
+- Basic autonomous behavior.
+- Pet interactions.
+
+### Phase 4 — Couple activities
+
+Implement:
+- Mini-games.
+- Random challenges.
+- Shared activities.
+- Couple trivia.
+- AI-generated jokes.
+
+### Phase 5 — Memories and personalization
+
+Implement:
+- Photo uploads.
+- Memory objects.
+- Digital letters.
+- Relationship timeline.
+- Customizable room.
+- Secret areas.
+
+### Phase 6 — Shared presence
+
+Implement:
+- Authentication.
+- Both partners in the same world.
+- Presence indicators.
+- Shared state.
+- Synchronized music.
+- Shared interactions.
+
+### Phase 7 — Advanced experiences
+
+Implement:
+- Additional environments.
+- Pet voice.
+- More advanced animations.
+- AI-generated activities.
+- Procedural world events.
+- Advanced memory experiences.
+
+---
+
+# 20. IMPORTANT IMPLEMENTATION INSTRUCTIONS FOR CODEX
+
+Before writing code:
+
+1. Inspect the existing repository and identify the frontend framework, backend, routing, styling system, and existing components.
+2. Understand the existing project structure.
+3. Identify existing dependencies and reusable functionality.
+4. Do not replace working architecture unnecessarily.
+5. Create a clear implementation plan.
+6. Identify the best approach for integrating React Three Fiber into the existing project.
+7. Establish an asset-loading strategy.
+8. Establish the AI provider architecture.
+9. Create a modular architecture that allows future expansion.
+
+Then begin implementing the actual application.
+
+Do not stop after producing a technical plan.
+
+Do not create a generic dashboard and claim the 3D experience is complete.
+
+Do not use a static image as a substitute for the interactive environment.
+
+Do not create a fake AI pet that only displays hardcoded responses.
+
+Do not expose API keys in frontend code.
+
+Do not make Blender a requirement.
+
+Use placeholder assets when necessary, but make the architecture ready for replacing them with real assets.
+
+Prioritize a working, visually impressive first version over an enormous collection of unfinished features.
+
+### Expected first milestone
+
+The first milestone should contain:
+
+- A beautiful, interactive 3D loft.
+- A functioning camera and exploration system.
+- Several interactive objects.
+- A working music player.
+- Multiple environment lighting modes.
+- A 3D pet that can move and animate.
+- A basic AI conversation interface.
+- A structured pet behavior system.
+- A modular asset-loading architecture.
+- A responsive interface.
+
+The code should be clean, modular, documented, and easy to extend.
+
+---
+
+# FINAL PRODUCT VISION
+
+We want to open the website and feel like we are entering our own little world.
+
+We can sit in our virtual lounge, play music, activate party mode, joke with our AI pet, explore memories, play games, change the environment, and discover ridiculous surprises.
+
+The pet should feel like a character that belongs to us.
+
+The environment should feel like a home that reflects our personalities.
+
+The memories should feel like part of the world rather than content stored in a database.
+
+The AI should make the experience feel alive.
+
+The website should be beautiful enough to impress someone immediately, but personal enough that only we understand all the little details.
+
+**Build a living, interactive, AI-powered 3D universe for two people who love music, parties, jokes, chaos, and each other.**
+
+The final result should feel like a small custom video game made specifically for our relationship.
