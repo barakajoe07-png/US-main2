@@ -1,6 +1,7 @@
-import React, { useState, useRef } from 'react';
-import { Lock, ArrowRight, Eye, EyeOff, ShieldCheck } from 'lucide-react';
+import React, { useRef, useState } from 'react';
+import { ArrowRight, Check, Crown, Eye, EyeOff, LockKeyhole, ShieldCheck } from 'lucide-react';
 import { useUserIdentity } from '../../context/UserIdentityContext';
+import './SignInGate.css';
 
 export const SignInGate: React.FC = () => {
   const { accountHints, loginWithCredentials } = useUserIdentity();
@@ -35,197 +36,226 @@ export const SignInGate: React.FC = () => {
           },
         ];
 
-  const handleSelectProfile = (u: string) => {
-    setUsername(u);
+  const selectedProfile =
+    profiles.find((profile) => profile.username.toLowerCase() === username.toLowerCase()) || profiles[0];
+
+  const handleSelectProfile = (nextUsername: string) => {
+    setUsername(nextUsername);
     setError(null);
-    setTimeout(() => passwordInputRef.current?.focus(), 40);
+    window.setTimeout(() => passwordInputRef.current?.focus(), 40);
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
     if (!username.trim() || !password) {
       setError('Enter your username and passphrase.');
       return;
     }
+
     setSubmitting(true);
     setError(null);
-    const res = await loginWithCredentials(username.trim(), password);
+    const result = await loginWithCredentials(username.trim(), password);
     setSubmitting(false);
-    if (!res.ok) {
-      setError(res.error || 'Could not sign in.');
+
+    if (!result.ok) {
+      setError(result.error || 'Could not sign in.');
     }
   };
 
   return (
-    <div className="min-h-screen bg-[#F3EFE6] text-[#141413] flex flex-col justify-between px-4 sm:px-8 py-6 sm:py-10 relative overflow-x-clip">
-      {/* Top Issue Strip */}
-      <div className="max-w-5xl w-full mx-auto flex items-center justify-between border-b border-[#141413]/25 pb-3 font-mono text-[10px] tracking-[0.18em] uppercase text-[#5E5A50]">
-        <span>PRIVATE PRESS // MEMBER ENTRY</span>
-        <span className="flex items-center gap-1.5 text-[#A84735] font-bold">
-          <Lock className="w-3 h-3" /> VOL. 01 · ISSUE 08
-        </span>
-      </div>
+    <div className="sign-in-gate">
+      <div className="sign-in-gate__grain" aria-hidden="true" />
+      <div className="sign-in-gate__wash" aria-hidden="true" />
 
-      {/* Main Spread */}
-      <div className="max-w-5xl w-full mx-auto my-8 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-        {/* Left: Editorial Masthead & Identity Pickers */}
-        <div className="lg:col-span-7 space-y-6">
-          <div>
-            <p className="font-mono text-[10px] tracking-[0.2em] uppercase text-[#A84735] mb-2">
-              NAIROBI · PRIVATE SANCTUARY ARCHIVE
-            </p>
-            <h1 className="font-serif text-[clamp(2.8rem,9vw,5.4rem)] leading-[0.88] tracking-[-0.03em] text-[#141413]">
-              MR. &amp; MRS.
-              <br />
-              <span className="italic text-[#A84735]">SLAPPY</span>
-            </h1>
-            <p className="mt-4 font-serif text-base sm:text-lg text-[#33312B] max-w-md leading-relaxed">
-              Sign into your personal desk to open persistent Sanctuary conversations, leave photo lore notes, and steer the edition.
-            </p>
+      <header className="sign-in-gate__topbar" aria-label="Private Press publication information">
+        <div className="sign-in-gate__topbar-brand">
+          <LockKeyhole size={13} strokeWidth={1.8} aria-hidden="true" />
+          <span>Private Press // Member Entry</span>
+        </div>
+        <div className="sign-in-gate__topbar-meta">
+          <span>Nairobi · Sanctuary Desk</span>
+          <span aria-hidden="true">/</span>
+          <span>Vol. 01 · Issue 08</span>
+        </div>
+      </header>
+
+      <main className="sign-in-gate__main" id="main-content">
+        <section className="press-identity" aria-labelledby="press-title">
+          <div className="press-identity__backdrop" aria-hidden="true">
+            <span className="press-identity__watermark">SLAPPY</span>
+            <img src="/ourphoto/photo-15-sunset-kiss.jpeg" alt="" className="press-identity__portrait" />
+            <span className="press-identity__portrait-caption">CONTACT SHEET / {selectedProfile.role}</span>
           </div>
 
-          <div className="space-y-2.5">
-            <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#5E5A50]">
-              SELECT ACCOUNT PROFILE
+          <div className="press-identity__header">
+            <div className="press-identity__metadata">
+              <span>Nairobi · Private Sanctuary Archive</span>
+              <span aria-hidden="true" />
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {profiles.map((acc) => {
-                const selected = username.toLowerCase() === acc.username.toLowerCase();
+            <h1 id="press-title" className="press-identity__title">
+              MR. &amp; MRS.
+              <span>SLAPPY</span>
+            </h1>
+            <p className="press-identity__description">
+              Sign into your personal desk to open persistent Sanctuary conversations, leave photo lore notes, and steer the edition.
+            </p>
+            <div className="press-identity__annotation press-identity__annotation--heart" aria-hidden="true">♥</div>
+            <div className="press-identity__annotation press-identity__annotation--underline" aria-hidden="true" />
+            <div className="press-identity__annotation press-identity__annotation--crown" aria-hidden="true">
+              <Crown size={21} strokeWidth={1.5} />
+            </div>
+          </div>
+
+          <fieldset className="profile-selector">
+            <legend className="profile-selector__legend">
+              <span>Select account profile</span>
+              <span className="profile-selector__rule" aria-hidden="true" />
+              <span className="profile-selector__count" aria-hidden="true">{profiles.length.toString().padStart(2, '0')}</span>
+            </legend>
+
+            <div className="profile-selector__cards">
+              {profiles.map((account, index) => {
+                const selected = username.toLowerCase() === account.username.toLowerCase();
                 return (
                   <button
-                    key={acc.id}
+                    key={account.id}
                     type="button"
-                    onClick={() => handleSelectProfile(acc.username)}
-                    className={`pressable text-left border p-3 transition-colors flex items-center gap-3 ${
-                      selected
-                        ? 'border-[#141413] bg-[#EAE4D7] shadow-[3px_3px_0px_#141413]'
-                        : 'border-[#141413]/25 bg-[#FBF9F4] hover:border-[#141413]/70'
-                    }`}
+                    aria-pressed={selected}
+                    onClick={() => handleSelectProfile(account.username)}
+                    className={`profile-card ${selected ? 'profile-card--selected' : ''} profile-card--${index % 2 === 0 ? 'left' : 'right'}`}
                   >
-                    <div className="w-12 h-14 shrink-0 overflow-hidden border border-[#141413]/25 bg-[#141413]">
-                      <img
-                        src={acc.avatarPhoto}
-                        alt={acc.displayName}
-                        className="w-full h-full object-cover"
-                      />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-1">
-                        <span className="font-serif text-lg leading-tight font-semibold truncate">
-                          {acc.displayName}
-                        </span>
-                        {acc.isAdmin && (
-                          <span className="font-mono text-[9px] uppercase px-1.5 py-0.5 bg-[#D9F044] text-[#141413] border border-[#141413] shrink-0">
-                            ADMIN
-                          </span>
-                        )}
-                      </div>
-                      <div className="font-mono text-[10px] text-[#5E5A50] truncate mt-0.5">
-                        @{acc.username}
-                      </div>
-                      <p className="text-[11px] text-[#33312B]/80 line-clamp-1 mt-1">
-                        {acc.bio}
-                      </p>
-                    </div>
+                    <span className="profile-card__photo-wrap">
+                      <img src={account.avatarPhoto} alt="" className="profile-card__photo" />
+                      <span className="profile-card__film-mark" aria-hidden="true">
+                        {String(index + 1).padStart(2, '0')}
+                      </span>
+                    </span>
+                    <span className="profile-card__body">
+                      <span className="profile-card__eyebrow">{selected ? 'Selected desk' : 'Private profile'}</span>
+                      <span className="profile-card__name">{account.displayName}</span>
+                      <span className="profile-card__handle">@{account.username}</span>
+                      <span className="profile-card__bio">{account.bio}</span>
+                    </span>
+                    {account.isAdmin && <span className="profile-card__stamp">Admin</span>}
+                    <span className="profile-card__check" aria-hidden="true">
+                      <Check size={13} strokeWidth={2.4} />
+                    </span>
                   </button>
                 );
               })}
             </div>
-          </div>
-        </div>
+          </fieldset>
+        </section>
 
-        {/* Right: Printed Entry Card Form */}
-        <div className="lg:col-span-5 border border-[#141413] bg-[#FBF9F4] p-5 sm:p-7 shadow-[6px_6px_0px_#141413]">
-          <div className="flex items-center justify-between border-b border-[#141413]/20 pb-3 mb-5">
-            <span className="font-mono text-[10px] uppercase tracking-[0.18em] font-bold">
-              DESK CREDENTIALS
-            </span>
-            <ShieldCheck className="w-4 h-4 text-[#A84735]" />
-          </div>
-
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <label
-                htmlFor="slappy-login-user"
-                className="block font-mono text-[10px] uppercase tracking-[0.16em] text-[#5E5A50] mb-1.5"
-              >
-                USERNAME OR HANDLE
-              </label>
-              <input
-                id="slappy-login-user"
-                type="text"
-                autoComplete="username"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                placeholder="mr.slappy or mrs.slappy"
-                className="w-full border border-[#141413]/40 bg-white px-3.5 py-2.5 font-mono text-sm text-[#141413] focus:outline-none focus:border-[#141413]"
-              />
-            </div>
-
-            <div>
-              <label
-                htmlFor="slappy-login-pass"
-                className="block font-mono text-[10px] uppercase tracking-[0.16em] text-[#5E5A50] mb-1.5"
-              >
-                PASSPHRASE
-              </label>
-              <div className="relative">
-                <input
-                  ref={passwordInputRef}
-                  id="slappy-login-pass"
-                  type={showPassword ? 'text' : 'password'}
-                  autoComplete="current-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Enter passphrase"
-                  className="w-full border border-[#141413]/40 bg-white px-3.5 py-2.5 pr-11 font-mono text-sm text-[#141413] focus:outline-none focus:border-[#141413]"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((v) => !v)}
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 text-[#5E5A50] hover:text-[#141413]"
-                >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
+        <section className="credential-desk" aria-labelledby="credentials-title">
+          <div className="credential-desk__tape" aria-hidden="true" />
+          <div className="credential-desk__paper">
+            <div className="credential-desk__paper-edge" aria-hidden="true" />
+            <div className="credential-desk__masthead">
+              <div>
+                <span className="credential-desk__kicker">Archive access / 09</span>
+                <h2 id="credentials-title">Desk credentials</h2>
               </div>
+              <span className="credential-desk__seal" aria-label="Private archive shield">
+                <ShieldCheck size={23} strokeWidth={1.35} aria-hidden="true" />
+              </span>
             </div>
 
-            {error && (
-              <div
-                role="alert"
-                className="border border-[#B52D28] bg-[#B52D28]/10 px-3 py-2 font-mono text-xs text-[#B52D28]"
-              >
-                {error}
+            <div className="credential-desk__rule" aria-hidden="true" />
+
+            <form onSubmit={handleSubmit} className="credential-form" noValidate>
+              {error && (
+                <div id="sign-in-error" role="alert" className="credential-form__error">
+                  <span className="credential-form__error-mark" aria-hidden="true">!</span>
+                  <span>{error}</span>
+                </div>
+              )}
+
+              <div className="credential-form__fields">
+                <div className="credential-field">
+                  <label htmlFor="slappy-login-user">
+                    Username or handle <span>(required)</span>
+                  </label>
+                  <div className="credential-field__input-wrap">
+                    <input
+                      id="slappy-login-user"
+                      type="text"
+                      autoComplete="username"
+                      value={username}
+                      onChange={(event) => {
+                        setUsername(event.target.value);
+                        setError(null);
+                      }}
+                      aria-required="true"
+                      aria-invalid={Boolean(error)}
+                      aria-describedby={error ? 'sign-in-error' : undefined}
+                      placeholder="mr.slappy"
+                    />
+                    <span className="credential-field__index" aria-hidden="true">01</span>
+                  </div>
+                </div>
+
+                <div className="credential-field">
+                  <label htmlFor="slappy-login-pass">
+                    Passphrase <span>(required)</span>
+                  </label>
+                  <div className="credential-field__input-wrap">
+                    <input
+                      ref={passwordInputRef}
+                      id="slappy-login-pass"
+                      type={showPassword ? 'text' : 'password'}
+                      autoComplete="current-password"
+                      value={password}
+                      onChange={(event) => {
+                        setPassword(event.target.value);
+                        setError(null);
+                      }}
+                      aria-required="true"
+                      aria-invalid={Boolean(error)}
+                      aria-describedby={error ? 'sign-in-error' : undefined}
+                      placeholder="Enter passphrase"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((visible) => !visible)}
+                      aria-label={showPassword ? 'Hide passphrase' : 'Show passphrase'}
+                      className="credential-field__toggle"
+                    >
+                      {showPassword ? <EyeOff size={17} strokeWidth={1.8} /> : <Eye size={17} strokeWidth={1.8} />}
+                    </button>
+                    <span className="credential-field__index" aria-hidden="true">02</span>
+                  </div>
+                </div>
               </div>
-            )}
 
-            <button
-              type="submit"
-              disabled={submitting}
-              className="pressable w-full bg-[#141413] text-[#F3EFE6] hover:bg-[#A84735] transition-colors py-3 px-4 font-mono text-xs uppercase tracking-[0.18em] font-bold flex items-center justify-center gap-2 disabled:opacity-50"
-            >
-              <span>{submitting ? 'VERIFYING...' : 'ENTER THE ARCHIVE'}</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          </form>
+              <div className="credential-form__status" role="status" aria-live="polite">
+                <span className={`credential-form__status-dot ${submitting ? 'credential-form__status-dot--active' : ''}`} aria-hidden="true" />
+                {submitting ? 'CHECKING THE PRIVATE ARCHIVE...' : 'PRIVATE ARCHIVE / READY'}
+              </div>
 
-          <div className="mt-5 pt-4 border-t border-dashed border-[#141413]/25 font-mono text-[10px] leading-relaxed text-[#5E5A50] space-y-1">
-            <div>
-              INITIAL PASSWORDS: <span className="text-[#141413] font-bold">slappy</span> for both{' '}
-              <code className="bg-[#EAE4D7] px-1">mr.slappy</code> &amp;{' '}
-              <code className="bg-[#EAE4D7] px-1">mrs.slappy</code>.
+              <button type="submit" disabled={submitting} className="credential-form__submit">
+                <span>{submitting ? 'Checking archive' : 'Enter the archive'}</span>
+                <ArrowRight size={18} strokeWidth={1.8} aria-hidden="true" />
+              </button>
+            </form>
+
+            <div className="credential-desk__footer">
+              <span>Access is provisioned by the archive administrator.</span>
+              <span className="credential-desk__barcode" aria-hidden="true">||||| || |||| | |||</span>
             </div>
-            <div>Change passwords, add logins, or configure Kimi AI inside 09 ADMIN once signed in.</div>
           </div>
-        </div>
-      </div>
+          <div className="credential-desk__approval" aria-hidden="true">
+            <Crown size={18} strokeWidth={1.4} />
+            <strong>Approved</strong>
+            <span>by Slappy</span>
+          </div>
+        </section>
+      </main>
 
-      {/* Footer Strip */}
-      <div className="max-w-5xl w-full mx-auto border-t border-[#141413]/25 pt-3 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] tracking-[0.14em] uppercase text-[#5E5A50]">
-        <span>MR. &amp; MRS. SLAPPY // PRIVATE PRESS</span>
-        <span>PERSISTENT CHAT · CHAT LOCK · KIMI &amp; GEMINI AI</span>
-      </div>
+      <footer className="sign-in-gate__footer">
+        <span>MR. &amp; MRS. SLAPPY / PRIVATE PRESS</span>
+        <span>Issue 08 · For the household archive only</span>
+      </footer>
     </div>
   );
 };
